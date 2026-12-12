@@ -520,3 +520,4 @@ a.row:hover, button.row:hover { background: var(--paper); }
 @media (max-width: 640px) { .driver-row { flex-direction: column; align-items: stretch; } .driver-row .row-side { justify-content: flex-start; } }
 .row-main small.bad-text { color: var(--bad); }
 .small-seg button { white-space: nowrap; flex: none; padding: 8px 14px; } .price-grid i { white-space: nowrap; }
+.topbar-logo { display: inline-flex; }

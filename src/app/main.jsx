@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { ROLE_WORDS, roleWord } from './lib.js';
 import { AuthProvider, useAuth } from './auth.jsx';
 import { Icon, ToastProvider, Loading, Btn, Sheet } from './ui.jsx';
@@ -107,7 +107,7 @@ function Shell() {
   return (
     <div className={'shell' + (nav.length > 1 ? '' : ' no-tabs')}>
       <aside className="side">
-        <a href="/" className="side-logo" title="Pod2Port website"><img src="/brand/pod2port-nav-white.svg" alt="Pod2Port" /></a>
+        <Link to="/" className="side-logo" title="Home"><img src="/brand/pod2port-nav-white.svg" alt="Pod2Port, home" /></Link>
         <nav>
           {nav.map(([to, label, icon]) => (
             <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => 'side-link' + (isActive ? ' on' : '')}>
@@ -122,7 +122,7 @@ function Shell() {
         </div>
       </aside>
       <header className="topbar">
-        <img src="/brand/pod2port-nav-white.svg" alt="Pod2Port" />
+        <Link to="/" className="topbar-logo" title="Home"><img src="/brand/pod2port-nav-white.svg" alt="Pod2Port, home" /></Link>
         <div className="topbar-user"><span className="avatar sm">{initials}</span><SignOutButton light /></div>
       </header>
       <main className="main">
