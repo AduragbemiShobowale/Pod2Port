@@ -13,12 +13,12 @@ export default function Containers() {
   const toast = useToast();
   const [openId, setOpenId] = useState(null);
   const [creating, setCreating] = useState(false);
-  const list = useData(() => q(supabase.from('containers').select('id, code, grade, status, fpis, naqs, fpis_cert, fpis_inspector, fpis_date, naqs_cert, naqs_inspector, naqs_date, seal_no, sealed_at, dispatched_at, delivered_at, destination, waybill, code_attempts, received_name, received_position, created_at, clients(id, name), orders(code), container_lots(lots(bags, net_kg))').order('created_at', { ascending: false })), []);
+  const list = useData(() => q(supabase.from('containers').select('id, code, grade, status, fpis, naqs, fpis_cert, fpis_inspector, fpis_date, naqs_cert, naqs_inspector, naqs_date, seal_no, sealed_at, dispatched_at, delivered_at, destination, waybill, code_attempts, received_name, received_position, created_at, clients(id, name), orders(code, needed_by, containers), container_lots(lots(bags, net_kg))').order('created_at', { ascending: false })), []);
   const open = list.data?.find((c) => c.id === openId);
 
   return (
     <Page title="Containers" sub="A container is sealed at exactly 200 bags, after FPIS and NAQS certificates, with every farmer paid. Then a driver takes it to the exporter."
-      actions={canEdit && <Btn icon="plus" onClick={() => setCreating(true)}>New container</Btn>}>
+      actions={canEdit && <Btn icon="plus" onClick={() => setCreating(true)}>Open a container</Btn>}>
       {list.loading ? <Loading /> : list.error ? <ErrorBox error={list.error} retry={list.reload} /> : list.data.length === 0 ? <Empty icon="box" title="No containers yet" /> : (
         <div className="cont-grid">
           {list.data.map((c) => {
@@ -42,9 +42,9 @@ export default function Containers() {
         </div>
       )}
       <Sheet open={!!open} onClose={() => setOpenId(null)} title={open ? `Container ${open.code}` : ''} wide>
-        {open && <ContainerDetail c={open} canEdit={canEdit} role={role} onChange={list.reload} toast={toast} />}
+        {open && <ContainerDetail key={open.id} c={open} canEdit={canEdit} role={role} onChange={list.reload} onRemoved={() => { setOpenId(null); list.reload(); }} toast={toast} />}
       </Sheet>
-      <Sheet open={creating} onClose={() => setCreating(false)} title="New container">
+      <Sheet open={creating} onClose={() => setCreating(false)} title="Open a container for an order">
         <NewContainer onDone={(id) => { setCreating(false); list.reload().then(() => setOpenId(id)); }} toast={toast} />
       </Sheet>
     </Page>
@@ -52,43 +52,43 @@ export default function Containers() {
 }
 
 function NewContainer({ onDone, toast }) {
-  const clients = useData(() => q(supabase.from('clients').select('id, name').eq('status', 'approved').order('name')), []);
-  const [client, setClient] = useState('');
-  const [grade, setGrade] = useState('Grade I');
-  const [busy, setBusy] = useState(false);
-  async function go() {
-    setBusy(true);
-    try { const id = await rpc('create_container', { p_client: client, p_grade: grade }); toast('Container created'); onDone(id); }
+  const orders = useData(() => q(supabase.from('orders').select('id, code, grade, containers, destination, needed_by, clients(name), boxes:containers(id)').eq('status', 'accepted').order('needed_by')), []);
+  const [busy, setBusy] = useState(null);
+  async function go(o) {
+    setBusy(o.id);
+    try { const id = await rpc('open_container_for_order', { p_order: o.id }); toast('Container opened'); onDone(id); }
     catch (e) { toast(e.message, 'bad'); }
-    setBusy(false);
+    setBusy(null);
   }
+  if (orders.loading) return <Loading />;
+  const open = (orders.data || []).filter((o) => o.boxes.length < o.containers);
   return (
     <div className="stack">
-      <Field label="Exporter">
-        <select value={client} onChange={(e) => setClient(e.target.value)}>
-          <option value="">Choose…</option>
-          {clients.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </Field>
-      <Field label="Grade" hint="Only lots of this grade can go in.">
-        <div className="seg">
-          {['Grade I', 'Grade II', 'Sub-grade'].map((g) => <button type="button" key={g} className={grade === g ? 'on' : ''} onClick={() => setGrade(g)}>{g}</button>)}
+      <p className="muted small">Every container belongs to an exporter's order, so the exporter, grade and delivery place are filled in for you. Accepting an order opens all its containers already; use this only if one was removed by mistake.</p>
+      {open.length === 0 ? <Empty icon="cart" title="No order is short of containers" text="Accept an order on the Orders page and its containers open automatically." /> : (
+        <div className="rows compact">
+          {open.map((o) => (
+            <div className="row" key={o.id}>
+              <span className="row-main"><b>{o.code} · {o.clients?.name}</b><small>{o.grade} · to {o.destination} · needed by {o.needed_by} · {o.boxes.length} of {o.containers} open</small></span>
+              <span className="row-side"><Btn kind="ghost" icon="plus" busy={busy === o.id} onClick={() => go(o)}>Open one</Btn></span>
+            </div>
+          ))}
         </div>
-      </Field>
-      <Btn busy={busy} disabled={!client} onClick={go} className="block">Create container</Btn>
+      )}
     </div>
   );
 }
 
-function ContainerDetail({ c, canEdit, role, onChange, toast }) {
+function ContainerDetail({ c, canEdit, role, onChange, onRemoved, toast }) {
   const [busy, setBusy] = useState(null);
   const [seal, setSeal] = useState('');
+  const [askRemove, setAskRemove] = useState(false);
   const d = useData(() => Promise.all([
     q(supabase.from('container_lots').select('lot_id, lots(id, code, bags, net_kg, grade, farmer_groups(name))').eq('container_id', c.id)),
     canEdit && c.status === 'building'
       ? q(supabase.from('lots').select('id, code, bags, net_kg, farmer_groups(name)').eq('status', 'graded').eq('client_id', c.clients.id).eq('grade', c.grade).order('code'))
       : Promise.resolve([]),
-  ]), [c.id, c.status, c.fpis, c.naqs, c.code_attempts]);
+  ]), [c.id]); // refreshed in place after each action (see act), never wiped
 
   async function act(tag, fn, okMsg) {
     setBusy(tag);
@@ -118,6 +118,7 @@ function ContainerDetail({ c, canEdit, role, onChange, toast }) {
         <div><small>Status</small><b><Chip status={c.status} /></b></div>
         {c.orders?.code && <div><small>Order</small><b>{c.orders.code}</b></div>}
         {c.destination && <div><small>Deliver to</small><b>{c.destination}</b></div>}
+        {c.orders?.needed_by && <div><small>Needed by</small><b>{c.orders.needed_by}</b></div>}
       </div>
       <ol className="checklist">
         {steps.map((s) => <li key={s.label} className={s.done ? 'done' : ''}><span>{s.done ? <Icon name="check" size={14} /> : ''}</span><div><b>{s.label}</b>{s.detail && <small>{s.detail}</small>}</div></li>)}
@@ -138,7 +139,8 @@ function ContainerDetail({ c, canEdit, role, onChange, toast }) {
 
       {canEdit && c.status === 'building' && (
         <>
-          <h3>Add a lot <small className="muted">· {c.grade}, {c.clients?.name}, {left} bags of space</small></h3>
+          <h3>Add a lot <small className="muted">· {left} bags of space</small></h3>
+          <p className="muted small">Only graded {c.grade} lots received for {c.clients?.name} show here. Those come from the farmer groups that sell to {c.clients?.name} this season (set on the Groups page), and are not already in another container.</p>
           <div className="rows compact">
             {eligible.map((l) => (
               <div className="row" key={l.id}>
@@ -165,6 +167,20 @@ function ContainerDetail({ c, canEdit, role, onChange, toast }) {
           </Card>
         </>
       )}
+      {canEdit && c.status === 'building' && inside.length === 0 && (
+        <div className="btn-row"><Btn kind="danger" icon="x" onClick={() => setAskRemove(true)}>Remove this empty container</Btn></div>
+      )}
+      <Sheet open={askRemove} onClose={() => setAskRemove(false)} title={`Remove ${c.code}?`} center>
+        <div className="stack">
+          <p className="muted small">It is empty, so nothing is lost.{c.orders?.code ? ` ${c.orders.code} will then be one container short; you can open it again from "Open a container".` : ''}</p>
+          <div className="btn-row end">
+            <Btn kind="ghost" onClick={() => setAskRemove(false)}>Keep it</Btn>
+            <Btn kind="danger" busy={busy === 'del'} onClick={async () => {
+              setBusy('del'); try { await rpc('delete_container', { p_container: c.id }); toast(`${c.code} removed`); onRemoved(); } catch (e) { toast(e.message, 'bad'); setBusy(null); }
+            }}>Remove</Btn>
+          </div>
+        </div>
+      </Sheet>
       {canEdit && c.status === 'sealed' && <Dispatch c={c} toast={toast} onChange={onChange} />}
       {['dispatched', 'delivered'].includes(c.status) && <Trip c={c} role={role} toast={toast} onChange={onChange} />}
     </div>
@@ -240,7 +256,7 @@ function Dispatch({ c, toast, onChange }) {
 }
 
 function Trip({ c, role, toast, onChange }) {
-  const t = useData(() => rpc('trip_info', { p_container: c.id }), [c.id, c.status, c.code_attempts]);
+  const t = useData(() => rpc('trip_info', { p_container: c.id }), [c.id]);
   const [busy, setBusy] = useState(null);
   const [sure, setSure] = useState(false);
   const [rcv, setRcv] = useState({ name: '', position: '' });

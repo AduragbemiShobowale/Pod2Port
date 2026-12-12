@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { q, rpc, supabase, useData, normalisePhone, prettyPhone, when, friendly } from '../lib.js';
 import { Btn, Chip, Empty, ErrorBox, Field, Loading, Page, Sheet, useToast } from '../ui.jsx';
 import { SuspendBox } from './Farmers.jsx';
+import { TripHistory } from './Home.jsx';
 
 export default function Drivers() {
   const toast = useToast();
@@ -9,7 +10,7 @@ export default function Drivers() {
   const [openId, setOpenId] = useState(null);
   const list = useData(() => Promise.all([
     q(supabase.from('drivers').select('*').order('created_at', { ascending: false })),
-    q(supabase.from('containers').select('code, status, driver_id, waybill, destination, dispatched_at, delivered_at').not('driver_id', 'is', null).order('dispatched_at', { ascending: false })),
+    q(supabase.from('containers').select('id, code, status, driver_id, waybill, destination, dispatched_at, delivered_at, received_name, received_position, clients(name)').not('driver_id', 'is', null).order('dispatched_at', { ascending: false })),
   ]), []);
   const [drivers, trips] = list.data || [[], []];
   const open = drivers.find((d) => d.id === openId);
@@ -107,16 +108,10 @@ function DriverDetail({ d, trips, reload, toast }) {
       <SuspendBox who={d.full_name} status={d.status} reason={d.status_reason} since={d.status_at}
         onSet={(suspend, reason) => rpc('set_driver_status', { p_driver: d.id, p_suspend: suspend, p_reason: reason })}
         note="A suspended driver cannot be given a new trip." reload={reload} toast={toast} />
-      <h3>Trips</h3>
-      <div className="rows compact">
-        {trips.map((t) => (
-          <div className="row" key={t.code + t.waybill}>
-            <span className="row-main"><b>{t.code} · {t.waybill}</b><small>To {t.destination} · left {when(t.dispatched_at)}</small></span>
-            <span className="row-side"><Chip status={t.status} />{t.delivered_at && <small>{when(t.delivered_at)}</small>}</span>
-          </div>
-        ))}
-        {trips.length === 0 && <p className="muted">No trips yet.</p>}
-      </div>
+      {trips.find((t) => t.status === 'dispatched') && (() => { const t = trips.find((x) => x.status === 'dispatched'); return (
+        <div className="card soft"><h3>On the road now</h3><p className="small"><b>{t.waybill}</b> · {t.code} · to {t.destination} · left {when(t.dispatched_at)}</p></div>
+      ); })()}
+      <TripHistory title="Finished trips" trips={trips.filter((t) => t.status === 'delivered').map((t) => ({ ...t, exporter: t.clients?.name }))} />
     </div>
   );
 }

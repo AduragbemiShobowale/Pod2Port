@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { q, supabase, useData, kg, naira, when, dueLabel } from '../lib.js';
-import { Chip, Empty, ErrorBox, GradeChip, Loading, Page, Search, Sheet } from '../ui.jsx';
+import { Chip, Empty, ErrorBox, GradeChip, Icon, Loading, Page, Search, Sheet, Stat } from '../ui.jsx';
 
 const FILTERS = [['all', 'All'], ['received', 'Waiting'], ['graded', 'Graded'], ['hold', 'On hold'], ['allocated', 'In container'], ['shipped', 'Shipped']];
 
@@ -12,7 +12,8 @@ export default function Lots() {
   const [term, setTerm] = useState('');
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState(null);
-  const lots = useData(() => q(supabase.from('lots').select('id, code, sample_code, bags, net_kg, status, grade, received_at, farmer_groups(name), clients(name)').order('received_at', { ascending: false })), []);
+  const lots = useData(() => q(supabase.from('lots').select('id, code, sample_code, bags, net_kg, status, grade, received_at, farmer_groups(name), clients(name), container_lots(containers(code, status, orders(code)))').order('received_at', { ascending: false })), []);
+  const groups = useData(() => profile.role === 'client' ? q(supabase.from('farmer_groups').select('name, lga').order('name')) : Promise.resolve([]), []);
 
   useEffect(() => {
     const c = params.get('open');
@@ -23,9 +24,28 @@ export default function Lots() {
     (filter === 'all' || l.status === filter) &&
     (!term || [l.code, l.farmer_groups?.name, l.clients?.name, l.grade].join(' ').toLowerCase().includes(term.toLowerCase())));
   const isClient = profile.role === 'client';
+  const box = (l) => { const x = l.container_lots; return (Array.isArray(x) ? x[0] : x)?.containers; }; // one lot sits in at most one container
+  const t = (pred) => (lots.data || []).filter(pred).reduce((a, l) => a + Number(l.net_kg || 0), 0) / 1000;
+  const fmt = (x) => x.toLocaleString('en-NG', { maximumFractionDigits: 1 }) + ' t';
 
   return (
-    <Page title={isClient ? 'My lots' : 'Lots'} sub="Every delivery to the hub. Tap one to see its farmers, grade and payments.">
+    <Page title={isClient ? 'My cocoa' : 'Lots'}
+      sub={isClient
+        ? 'A lot is one delivery of dry beans that one of your farmer groups brought to the hub. It is weighed, graded, then packed into your containers. Tap a lot to see its farmers, cut test and what you owe them.'
+        : 'Every delivery to the hub. Tap one to see its farmers, grade and payments.'}>
+      {isClient && !lots.loading && (
+        <>
+          <div className="stats">
+            <Stat icon="clock" label="Waiting to be graded" value={fmt(t((l) => ['received', 'hold'].includes(l.status)))} tone="warn" />
+            <Stat icon="check" label="Graded, ready to pack" value={fmt(t((l) => l.status === 'graded'))} tone="ok" />
+            <Stat icon="box" label="In your containers" value={fmt(t((l) => l.status === 'allocated'))} />
+            <Stat icon="truck" label="Shipped" value={fmt(t((l) => l.status === 'shipped'))} tone="gold" />
+          </div>
+          {groups.data?.length > 0 && (
+            <p className="muted small groups-line"><Icon name="users" size={15} /> Your farmer groups this season: {groups.data.map((g) => `${g.name} (${g.lga})`).join(' · ')}</p>
+          )}
+        </>
+      )}
       <div className="toolbar">
         <Search value={term} onChange={setTerm} placeholder="Search lot code, group or grade" />
         <div className="filters">
@@ -35,7 +55,7 @@ export default function Lots() {
       {lots.loading ? <Loading /> : lots.error ? <ErrorBox error={lots.error} retry={lots.reload} /> : list.length === 0 ? <Empty icon="sack" title="No lots match" text="Try another search or filter." /> : (
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Lot</th><th>Group</th>{!isClient && <th>Exporter</th>}<th className="num">Bags</th><th className="num">Weight</th><th>Grade</th><th>Status</th><th>Received</th></tr></thead>
+            <thead><tr><th>Lot</th><th>Group</th>{!isClient && <th>Exporter</th>}<th className="num">Bags</th><th className="num">Weight</th><th>Grade</th><th>Status</th><th>Container · order</th><th>Received</th></tr></thead>
             <tbody>
               {list.map((l) => (
                 <tr key={l.id} onClick={() => setOpen(l)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setOpen(l)}>
@@ -46,6 +66,7 @@ export default function Lots() {
                   <td className="num">{kg(l.net_kg)}</td>
                   <td><GradeChip grade={l.grade} /></td>
                   <td><Chip status={l.status} /></td>
+                  <td>{box(l) ? <><b>{box(l).code}</b>{box(l).orders?.code && <small className="muted"> · {box(l).orders.code}</small>}</> : <span className="muted">—</span>}</td>
                   <td className="muted">{when(l.received_at)}</td>
                 </tr>
               ))}

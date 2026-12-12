@@ -45,11 +45,11 @@ The sign-in page has one-click buttons for each of these.
 
 | Role | Menu |
 |---|---|
-| Director | Overview · Exporters · Orders · Lots · Containers · Activity (plus Farmers, Drivers, Traceability from Home) |
-| Hub manager | Home · Receive · Grade · Orders · Containers · Farmers (plus Drivers, Lots, Exporters from Home) |
+| Director | Overview · Exporters · Orders · Lots · Containers · Groups · Activity (plus Farmers, Drivers, Traceability from Home) |
+| Hub manager | Home · Receive · Grade · Orders · Containers · Drivers · Farmers · Groups (plus Lots, Exporters from Home) |
 | Grader | Home · Grade (sample codes only; no farmer names, payments or receiving) |
 | Field officer | Home · Farmers (only the farmers they registered) |
-| Exporter | Home · Orders · Pay farmers · My lots · Containers · Traceability |
+| Exporter | Home · Orders · Pay farmers · My cocoa · Containers · Traceability |
 | Farmer | Home · My money · Bank account |
 | Driver | My trips (current trip, delivery code entry, finished trips) |
 
@@ -66,7 +66,8 @@ Each role can only open its own screens; any other address sends you back to you
   - Grade I: mouldy, slaty and defective each 3% or less.
   - Grade II: slaty 8% or less. Above that, Sub-grade.
 - **Farmers paid in 48 hours.** Grading creates a payment for each farmer at the exporter's price, due in 48 hours. The exporter records the transfer, and the farmer confirms it or disputes it.
-- **Orders.** An approved exporter orders by grade, number of containers (200 bags each), delivery place and date (at least 3 days ahead). The hub manager or director accepts the order, which opens that many containers for the exporter, or declines it with a reason the exporter sees. An order is marked delivered when all its containers are delivered.
+- **Farmer groups and their exporter.** Each farmer group (co-op) sells to one exporter for the season. The hub manager or director records that link on the Groups page. Cocoa a group delivers becomes that exporter's lot when it is received. A group's exporter cannot be changed while it has cocoa waiting to be graded, and cocoa already received stays with the exporter it was received for.
+- **Orders.** An approved exporter orders by grade, number of containers (200 bags each), delivery place and date (at least 3 days ahead). The hub manager or director accepts the order, which opens that many containers for the exporter with the grade and delivery place already filled in. Containers can only be opened for an accepted order. An empty, unsealed container can be removed; it can then be reopened for its order, or declines it with a reason the exporter sees. An order is marked delivered when all its containers are delivered.
 - **Containers.** Same exporter, same grade, exactly 200 bags of 62.5 kg. FPIS and NAQS issue the certificates; the hub manager records the certificate number, inspector and date (no future dates). A container is only sealed once both are recorded. It cannot be sealed while any of that exporter's farmers has waited more than 72 hours to be paid.
 - **Dispatch and delivery.** The hub manager dispatches a sealed container to an active driver who has a PIN and is not on another trip. The system issues a waybill number (WB-…) and a secret 6-digit delivery code. Only the exporter can read the code. At the gate, the exporter checks the seal and gives the driver the code. The driver enters the code together with the receiver's full name, position and (optionally) phone number to finish the trip. The exporter, hub and director see who received it, so a delivery to someone outside the company is spotted at once. Five wrong codes lock the trip until the hub manager issues a new code. If the driver's phone fails, the exporter can confirm the delivery themselves, and must also name who received it.
 - **Suspensions (always with a reason, always logged).** The hub manager or director suspends and restores farmers and drivers. Only the director suspends and restores exporters. A suspended farmer cannot deliver cocoa but is still paid for cocoa already delivered. A suspended driver cannot be given a trip. A suspended exporter cannot order and cannot have cocoa received for them.

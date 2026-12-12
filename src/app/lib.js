@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://dbubyobpwrjmeycakejx.supabase.co';
 const KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_4Y7yAd_jGZprqpsEs0HELw_vxX1IKxk';
@@ -86,15 +86,23 @@ export const ROLE_WORDS = { director: 'Director', hub_manager: 'Hub manager', gr
 
 /* tiny data hook */
 export function useData(fn, deps = []) {
-  const [state, set] = useState({ data: null, error: null, loading: true });
-  const run = useCallback(async () => {
-    set((s) => ({ ...s, loading: true }));
-    try { const data = await fn(); set({ data, error: null, loading: false }); }
-    catch (e) { set({ data: null, error: e.message || String(e), loading: false }); }
+  const [state, set] = useState({ data: null, error: null, loading: true, refreshing: false });
+  const ticket = useRef(0);
+  // keep = true: refresh in place (the screen keeps showing what it has, nothing is cleared)
+  const run = useCallback(async (keep) => {
+    const me = ++ticket.current;
+    set((s) => (keep && s.data != null ? { ...s, refreshing: true } : { data: null, error: null, loading: true, refreshing: false }));
+    try {
+      const data = await fn();
+      if (me === ticket.current) set({ data, error: null, loading: false, refreshing: false });
+    } catch (e) {
+      if (me === ticket.current) set((s) => ({ data: keep ? s.data : null, error: e.message || String(e), loading: false, refreshing: false }));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
-  useEffect(() => { run(); }, [run]);
-  return { ...state, reload: run };
+  useEffect(() => { run(false); }, [run]);
+  const reload = useCallback(() => run(true), [run]);
+  return { ...state, reload };
 }
 export async function q(promise) {
   const { data, error } = await promise;

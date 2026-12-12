@@ -33,6 +33,7 @@ function StaffHome({ role }) {
       ['/farmers', 'users', 'Farmers', 'Everyone registered, their plots and status', v.pending_farmers],
       ['/trace', 'map', 'Traceability', 'Every lot back to its farmers and plots'],
       ['/drivers', 'steer', 'Drivers', 'Who drives containers and their trips'],
+      ['/groups', 'map', 'Farmer groups', 'Which exporter each group sells to'],
     ],
     hub_manager: [
       ['/receive', 'truck', 'Receive cocoa', 'Weigh a delivery and give it a lot code'],
@@ -40,6 +41,7 @@ function StaffHome({ role }) {
       ['/orders', 'cart', 'Exporter orders', 'Accept or decline what exporters asked for', v.orders_waiting],
       ['/containers', 'box', 'Build a container', 'Fill, certify, seal and dispatch'],
       ['/drivers', 'steer', 'Drivers', 'Add drivers, give PINs, see trips'],
+      ['/groups', 'map', 'Farmer groups', 'Which exporter each group sells to'],
       ['/farmers', 'users', 'Farmers', 'Check plots and activate new farmers', v.pending_farmers],
       ['/approvals', 'shield', 'Approve exporters', 'New companies waiting', v.pending_clients],
       ['/lots', 'sack', 'All lots', 'Search every delivery'],
@@ -162,7 +164,7 @@ function ClientHome() {
       <div className="actions">
         <Action to="/orders" icon="cart" title="Order cocoa" text="Ask the hub for containers by grade and date" badge={v.orders_open || null} tone="gold" />
         <Action to="/payments" icon="money" title="Pay farmers" text="Pay within 48 hours of grading" badge={v.payments_due || null} />
-        <Action to="/lots" icon="sack" title="My lots" text="Each delivery, its grade and its farmers" />
+        <Action to="/lots" icon="sack" title="My cocoa" text="Every delivery from your farmer groups, and where it is now" />
         <Action to="/containers" icon="box" title="My containers" text="Filling, sealed and on the way" />
         <Action to="/trace" icon="map" title="Traceability" text="Plot locations, ready to download" />
       </div>
@@ -319,19 +321,34 @@ function DriverHome() {
           </form>
         </Card>
       ) : <Card><Empty icon="truck" title="No trip right now" text="When the hub gives you a container, it will show here with where to take it." /></Card>}
-      <section className="section">
-        <div className="section-head"><h2>Finished trips</h2></div>
-        {past.length ? (
-          <div className="rows">
-            {past.map((t) => (
-              <div className="row" key={t.id}>
-                <span className="row-main"><b>{t.waybill} · {t.code}</b><small>{t.exporter} · {t.destination}{t.received_name ? ` · received by ${t.received_name} (${t.received_position})` : ''}</small></span>
-                <span className="row-side"><Chip status="delivered" /><small>{when(t.delivered_at)}</small></span>
-              </div>
-            ))}
-          </div>
-        ) : <p className="muted">None yet.</p>}
-      </section>
+      <TripHistory trips={past} />
     </>
+  );
+}
+
+const hours = (a, b) => { const h = (new Date(b) - new Date(a)) / 36e5; return h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${h.toFixed(1)} h` : `${Math.round(h / 24)} days`; };
+
+/* a driver's record of every finished trip */
+export function TripHistory({ trips, title = 'Trip history' }) {
+  return (
+    <section className="section">
+      <div className="section-head"><h2>{title}</h2><small className="muted">{trips.length} delivered</small></div>
+      {trips.length ? (
+        <div className="trips">
+          {trips.map((t) => (
+            <div className="trip" key={t.id || t.waybill}>
+              <div className="trip-top"><b>{t.waybill}</b><Chip status="delivered" /></div>
+              <div className="trip-route">
+                <span><small>Left the hub</small><b>{when(t.dispatched_at)}</b></span>
+                <span className="trip-arrow"><Icon name="arrow" size={16} /><small>{hours(t.dispatched_at, t.delivered_at)}</small></span>
+                <span><small>Delivered</small><b>{when(t.delivered_at)}</b></span>
+              </div>
+              <small className="muted">{t.code} · {t.exporter ? `${t.exporter} · ` : ''}{t.destination}</small>
+              {t.received_name && <small>Received by <b>{t.received_name}</b>, {t.received_position}</small>}
+            </div>
+          ))}
+        </div>
+      ) : <p className="muted">No finished trips yet.</p>}
+    </section>
   );
 }

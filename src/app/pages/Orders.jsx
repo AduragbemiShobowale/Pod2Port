@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { q, rpc, supabase, useData, when, BAG_KG, tonnes } from '../lib.js';
@@ -102,6 +102,13 @@ export default function Orders() {
 function NewOrder({ onDone, toast }) {
   const min = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
   const [f, setF] = useState({ grade: 'Grade I', containers: 1, destination: '', needed_by: '', note: '' });
+  const [prefilled, setPrefilled] = useState(false);
+  // start from the exporter's last order, so the delivery place is not retyped (and mistyped) each time
+  useEffect(() => {
+    supabase.from('orders').select('grade, containers, destination').order('created_at', { ascending: false }).limit(1).then(({ data }) => {
+      if (data?.[0]) { setF((x) => ({ ...x, grade: data[0].grade, containers: data[0].containers, destination: data[0].destination })); setPrefilled(true); }
+    });
+  }, []);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -125,7 +132,7 @@ function NewOrder({ onDone, toast }) {
       <Field label="How many containers?" hint={`${n * BAGS} bags · about ${tonnes(n * BAGS * BAG_KG / 1000)}`}>
         <input type="number" min="1" max="20" value={f.containers} onChange={set('containers')} required />
       </Field>
-      <Field label="Deliver to" hint="Pick one or type your own address.">
+      <Field label="Deliver to" hint={prefilled ? 'Filled in from your last order. Change it if this one goes elsewhere.' : 'Pick one or type your own address.'}>
         <input list="places" value={f.destination} onChange={set('destination')} placeholder="e.g. Apapa Port, Lagos" required />
         <datalist id="places">{PLACES.map((p) => <option key={p} value={p} />)}</datalist>
       </Field>

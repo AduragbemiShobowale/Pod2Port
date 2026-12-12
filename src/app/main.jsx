@@ -18,16 +18,17 @@ import Trace from './pages/Trace.jsx';
 import Payout from './pages/Payout.jsx';
 import Orders from './pages/Orders.jsx';
 import Drivers from './pages/Drivers.jsx';
+import Groups from './pages/Groups.jsx';
 import './app.css';
 import { hideSplash } from '../brand/loader.js';
 
 /* navigation per role — kept short on purpose */
 const NAV = {
-  director: [['/', 'Overview', 'home'], ['/approvals', 'Exporters', 'shield'], ['/orders', 'Orders', 'cart'], ['/lots', 'Lots', 'sack'], ['/containers', 'Containers', 'box'], ['/activity', 'Activity', 'activity']],
-  hub_manager: [['/', 'Home', 'home'], ['/receive', 'Receive', 'truck'], ['/grade', 'Grade', 'flask'], ['/orders', 'Orders', 'cart'], ['/containers', 'Containers', 'box'], ['/farmers', 'Farmers', 'users']],
+  director: [['/', 'Overview', 'home'], ['/approvals', 'Exporters', 'shield'], ['/orders', 'Orders', 'cart'], ['/lots', 'Lots', 'sack'], ['/containers', 'Containers', 'box'], ['/groups', 'Groups', 'map'], ['/activity', 'Activity', 'activity']],
+  hub_manager: [['/', 'Home', 'home'], ['/receive', 'Receive', 'truck'], ['/grade', 'Grade', 'flask'], ['/orders', 'Orders', 'cart'], ['/containers', 'Containers', 'box'], ['/drivers', 'Drivers', 'steer'], ['/farmers', 'Farmers', 'users'], ['/groups', 'Groups', 'map']],
   grader: [['/', 'Home', 'home'], ['/grade', 'Grade', 'flask']],
   field_officer: [['/', 'Home', 'home'], ['/farmers', 'Farmers', 'users']],
-  client: [['/', 'Home', 'home'], ['/orders', 'Orders', 'cart'], ['/payments', 'Pay farmers', 'money'], ['/lots', 'My lots', 'sack'], ['/containers', 'Containers', 'box'], ['/trace', 'Traceability', 'map']],
+  client: [['/', 'Home', 'home'], ['/orders', 'Orders', 'cart'], ['/payments', 'Pay farmers', 'money'], ['/lots', 'My cocoa', 'sack'], ['/containers', 'Containers', 'box'], ['/trace', 'Traceability', 'map']],
   farmer: [['/', 'Home', 'home'], ['/payments', 'My money', 'money'], ['/payout', 'Bank account', 'bank']],
   driver: [['/', 'My trips', 'truck']],
 };
@@ -35,11 +36,11 @@ const NAV = {
 /* every screen a role may open: its menu, plus screens linked from its home page. Anything else sends you home. */
 const EXTRA = {
   director: ['/farmers', '/trace', '/drivers'],
-  hub_manager: ['/lots', '/approvals', '/drivers'],
+  hub_manager: ['/lots', '/approvals'],
 };
 const PAGES = {
   '/receive': Receive, '/grade': Grade, '/lots': Lots, '/containers': Containers, '/farmers': Farmers,
-  '/approvals': Approvals, '/orders': Orders, '/drivers': Drivers, '/activity': Activity, '/payments': Payments, '/trace': Trace, '/payout': Payout,
+  '/approvals': Approvals, '/orders': Orders, '/drivers': Drivers, '/groups': Groups, '/activity': Activity, '/payments': Payments, '/trace': Trace, '/payout': Payout,
 };
 const allowedFor = (role) => [...(NAV[role] || []).map(([to]) => to), ...(EXTRA[role] || [])];
 
