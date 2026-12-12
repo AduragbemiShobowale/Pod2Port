@@ -45,6 +45,10 @@ The sign-in page has one-click buttons for each of these.
 
 **Buyers.** Exporters, processors and licensed buying agents all use the buyer dashboard (orders, farmer payments, My cocoa, containers, traceability). The difference: only an exporter's containers need FPIS and NAQS certificates before sealing, because the others stay in Nigeria. The dashboard says which kind of buyer you are.
 
+**Prices and what a buyer owes.** Each buyer has a price per grade in ₦/kg, which it pays farmers directly, and a hub fee in ₦ per graded tonne, which it pays the hub. The buyer sets its own prices on Pay farmers; the director can set any buyer's prices and is the only one who sets the hub fee (Exporters → Prices). Prices are fixed on the lot when it is received, so a later change never alters what an already-delivered farmer is paid. At grading, each farmer's payment = their kg × the lot's price for its grade, due in 48 hours. Every change is kept in `price_changes`.
+
+**Who sells to whom.** A buyer has many farmer groups; a group sells to one buyer per season (set on the Groups page by the hub manager or director); a farmer belongs to one group. So buyer → farmers is one-to-many, and each farmer has one buyer at a time.
+
 **Welcome.** A new account sees a one-time welcome dialog with tips for its role (stored as `profiles.welcomed_at`). Demo accounts see it once per browser.
 
 **Website enquiries.** The contact form on the public site saves to `enquiries` through `submit_enquiry` (anyone can send; length checks and a per-email and hourly limit). Director and hub manager read them on the Enquiries page and mark them answered.

@@ -14,26 +14,68 @@ export default function Drivers() {
   ]), []);
   const [drivers, trips] = list.data || [[], []];
   const open = drivers.find((d) => d.id === openId);
+  const [show, setShow] = useState('all');
+  const [suspending, setSuspending] = useState(null);
+  const [why, setWhy] = useState('');
+  const [busy, setBusy] = useState(null);
+  async function activate(d) {
+    setBusy(d.id);
+    try { await rpc('set_driver_status', { p_driver: d.id, p_suspend: false }); toast(`${d.full_name.split(' ')[0]} is active again and can be given trips`); await list.reload(); }
+    catch (e) { toast(e.message, 'bad'); }
+    setBusy(null);
+  }
+  async function suspend() {
+    setBusy('s');
+    try { await rpc('set_driver_status', { p_driver: suspending.id, p_suspend: true, p_reason: why }); toast(`${suspending.full_name.split(' ')[0]} is suspended`); setSuspending(null); await list.reload(); }
+    catch (e) { toast(e.message, 'bad'); }
+    setBusy(null);
+  }
+  const suspTrip = suspending && trips.find((t) => t.driver_id === suspending.id && t.status === 'dispatched');
 
   return (
     <Page title="Drivers" sub="Truck drivers who take sealed containers from the hub to the exporter. They sign in with phone and PIN."
       actions={<Btn icon="plus" onClick={() => setAdding(true)}>Add a driver</Btn>}>
       {list.loading ? <Loading /> : list.error ? <ErrorBox error={list.error} retry={list.reload} /> : drivers.length === 0 ? <Empty icon="steer" title="No drivers yet" text="Add a driver before you dispatch a container." /> : (
-        <div className="rows">
-          {drivers.map((d) => {
-            const onTrip = trips.find((t) => t.driver_id === d.id && t.status === 'dispatched');
-            return (
-              <button key={d.id} className="row" onClick={() => setOpenId(d.id)}>
-                <span className="row-main"><b>{d.full_name}</b><small>{prettyPhone(d.phone)} · {d.plate} · {((n) => `${n} trip${n === 1 ? '' : 's'}`)(trips.filter((t) => t.driver_id === d.id).length)}, {trips.filter((t) => t.driver_id === d.id && t.status === 'delivered').length} delivered</small></span>
-                <span className="row-side">
-                  {d.status === 'suspended' ? <Chip status="suspended" /> : onTrip ? <Chip tone="info">On the road · {onTrip.code}</Chip> : <Chip status="active">Free</Chip>}
-                  {!d.user_id && <small className="warn-text">Needs PIN</small>}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <>
+          <div className="seg small-seg">
+            {[['all', 'All'], ['active', 'Active'], ['suspended', 'Suspended']].map(([k, label]) => (
+              <button key={k} className={show === k ? 'on' : ''} onClick={() => setShow(k)}>{label} ({drivers.filter((d) => k === 'all' || d.status === k).length})</button>
+            ))}
+          </div>
+          <div className="rows">
+            {drivers.filter((d) => show === 'all' || d.status === show).map((d) => {
+              const onTrip = trips.find((t) => t.driver_id === d.id && t.status === 'dispatched');
+              return (
+                <div key={d.id} className="row driver-row">
+                  <button className="row-open" onClick={() => setOpenId(d.id)}>
+                    <span className="row-main"><b>{d.full_name}</b><small>{prettyPhone(d.phone)} · {d.plate} · {((n) => `${n} trip${n === 1 ? '' : 's'}`)(trips.filter((t) => t.driver_id === d.id).length)}, {trips.filter((t) => t.driver_id === d.id && t.status === 'delivered').length} delivered</small>
+                      {d.status === 'suspended' && d.status_reason && <small className="bad-text">Suspended: {d.status_reason}</small>}</span>
+                  </button>
+                  <span className="row-side">
+                    {d.status === 'suspended' ? <Chip status="suspended" /> : onTrip ? <Chip tone="info">On the road · {onTrip.code}</Chip> : <Chip status="active">Free</Chip>}
+                    {!d.user_id && <small className="warn-text">Needs PIN</small>}
+                    {d.status === 'suspended'
+                      ? <Btn kind="ghost" icon="check" busy={busy === d.id} onClick={() => activate(d)}>Activate</Btn>
+                      : <Btn kind="ghost" icon="ban" onClick={() => { setWhy(''); setSuspending(d); }}>Suspend</Btn>}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </>
       )}
+      <Sheet open={!!suspending} onClose={() => setSuspending(null)} title={suspending ? `Suspend ${suspending.full_name}?` : ''} center>
+        {suspending && (
+          <div className="stack">
+            <p className="muted small">They will not be given new trips until you activate them again.{suspTrip ? ` They are on the road now with ${suspTrip.code} (${suspTrip.waybill}). That trip carries on: they can still hand it over with the delivery code, or ${suspTrip.clients?.name || 'the buyer'} can confirm receipt themselves.` : ''}</p>
+            <Field label="Reason" hint="Saved in the activity log and shown on the driver list."><textarea rows={3} value={why} onChange={(e) => setWhy(e.target.value)} autoFocus /></Field>
+            <div className="btn-row end">
+              <Btn kind="ghost" onClick={() => setSuspending(null)}>Keep active</Btn>
+              <Btn kind="danger" icon="ban" busy={busy === 's'} disabled={!why.trim()} onClick={suspend}>Suspend</Btn>
+            </div>
+          </div>
+        )}
+      </Sheet>
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add a driver">
         <NewDriver onDone={(id) => { setAdding(false); list.reload().then(() => setOpenId(id)); }} toast={toast} />
       </Sheet>

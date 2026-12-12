@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { q, rpc, supabase, useData, naira, when } from '../lib.js';
 import { useAuth } from '../auth.jsx';
+import { PricesCard } from '../Prices.jsx';
 import { Btn, Card, Chip, Empty, ErrorBox, Field, Loading, Page, Sheet, useToast } from '../ui.jsx';
 
 export default function Approvals() {
@@ -10,6 +11,7 @@ export default function Approvals() {
   const [busy, setBusy] = useState(null);
   const [suspending, setSuspending] = useState(null);
   const [why, setWhy] = useState('');
+  const [pricing, setPricing] = useState(null);
   async function setStatus(x, suspend) {
     setBusy('s' + x.id);
     try { await rpc('set_client_status', { p_client: x.id, p_suspend: suspend, p_reason: why }); toast(suspend ? `${x.name} suspended` : `${x.name} restored`); setSuspending(null); setWhy(''); c.reload(); }
@@ -42,13 +44,13 @@ export default function Approvals() {
           <h2 className="h2">All exporters</h2>
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>Company</th><th>Type</th><th>Deal</th><th className="num">Grade I /kg</th><th className="num">Grade II /kg</th><th className="num">Sub-grade /kg</th><th>Status</th>{isDirector && <th></th>}</tr></thead>
+              <thead><tr><th>Company</th><th>Type</th><th>Deal</th><th className="num">Grade I /kg</th><th className="num">Grade II /kg</th><th className="num">Sub-grade /kg</th><th className="num">Hub fee /t</th><th>Status</th>{isDirector && <th></th>}</tr></thead>
               <tbody>
                 {others.map((x) => (
                   <tr key={x.id}><td><b>{x.name}</b></td><td>{x.kind}</td><td>{x.deal === 'season' ? 'Season' : 'Rate card'}</td>
-                    <td className="num">{naira(x.price_grade1)}</td><td className="num">{naira(x.price_grade2)}</td><td className="num">{naira(x.price_sub)}</td>
+                    <td className="num">{naira(x.price_grade1)}</td><td className="num">{naira(x.price_grade2)}</td><td className="num">{naira(x.price_sub)}</td><td className="num">{naira(x.fee_per_t)}</td>
                     <td><Chip status={x.status} />{x.status_reason && <small className="muted block">{x.status_reason}</small>}</td>
-                    {isDirector && <td>{x.status === 'approved'
+                    {isDirector && <td className="nowrap"><button className="link" onClick={() => setPricing(x.id)}>Prices</button> · {x.status === 'approved'
                       ? <button className="link bad-text" onClick={() => setSuspending(x)}>Suspend</button>
                       : x.status === 'suspended' ? <Btn kind="ghost" busy={busy === 's' + x.id} onClick={() => setStatus(x, false)}>Restore</Btn> : null}</td>}
                   </tr>
@@ -58,6 +60,9 @@ export default function Approvals() {
           </div>
         </>
       )}
+      <Sheet open={!!pricing} onClose={() => setPricing(null)} title="Prices and hub fee" wide>
+        {pricing && (c.data || []).find((x) => x.id === pricing) && <PricesCard client={(c.data || []).find((x) => x.id === pricing)} canEdit canFee onSaved={c.reload} />}
+      </Sheet>
       <Sheet open={!!suspending} onClose={() => setSuspending(null)} title={suspending ? `Suspend ${suspending.name}?` : ''} center>
         {suspending && (
           <div className="stack">

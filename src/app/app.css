@@ -493,3 +493,30 @@ a.row:hover, button.row:hover { background: var(--paper); }
   .login-art h1 { color: var(--ivory); background: none; }
   .welcome-confetti { display: none; }
 }
+
+/* prices */
+.prices { margin-bottom: 18px; }
+.prices-head { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }
+.prices-head h3 { margin: 0 0 2px; }
+.price-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0 10px; }
+.price-grid > div { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.price-grid small { display: block; color: var(--muted); font-size: .78rem; }
+.price-grid b { font: 800 1.2rem var(--head); color: var(--deep); }
+.price-grid i { font: 500 .75rem var(--body); color: var(--muted); font-style: normal; margin-left: 2px; }
+.price-grid .fee { background: var(--ivory); }
+.price-hist summary { cursor: pointer; font-weight: 600; font-size: .88rem; color: var(--cocoa); }
+.price-hist ol { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.price-hist li { display: grid; gap: 2px; font-size: .86rem; padding-left: 12px; border-left: 2px solid var(--line); }
+.price-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pay-math { font-size: .78rem; color: var(--muted); }
+.buyer-prices { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; }
+@media (max-width: 640px) { .price-grid { grid-template-columns: 1fr 1fr; } .price-inputs { grid-template-columns: 1fr; } }
+.nowrap { white-space: nowrap; } .buyer-card h3 { margin: 2px 0 8px; } .buyer-card .buyer-prices b { color: var(--deep); }
+.driver-row { display: flex; align-items: center; gap: 12px; }
+.driver-row .row-open { all: unset; cursor: pointer; flex: 1; min-width: 0; display: flex; }
+.driver-row .row-open:focus-visible { outline: 2px solid var(--cocoa); outline-offset: 4px; border-radius: 8px; }
+.driver-row .row-side { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.driver-row .row-main small { display: block; }
+@media (max-width: 640px) { .driver-row { flex-direction: column; align-items: stretch; } .driver-row .row-side { justify-content: flex-start; } }
+.row-main small.bad-text { color: var(--bad); }
+.small-seg button { white-space: nowrap; flex: none; padding: 8px 14px; } .price-grid i { white-space: nowrap; }

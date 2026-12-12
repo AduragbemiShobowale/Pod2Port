@@ -227,7 +227,7 @@ export function createScene(canvas) {
 
   /* beans */
   const BEANS = 40;
-  const beanMat = new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.25, sheen: 0.6, sheenColor: new THREE.Color('#fff4e0') });
+  const beanMat = new THREE.MeshPhysicalMaterial({ transparent: true, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.25, sheen: 0.6, sheenColor: new THREE.Color('#fff4e0') });
   const beans = new THREE.InstancedMesh(makeBeanGeometry(), beanMat, BEANS);
   beans.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(beans);
@@ -343,7 +343,7 @@ export function createScene(canvas) {
   const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
   window.addEventListener('pointermove', (e) => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; });
 
-  function setOpacity(list, o) { for (const m of list) { m.opacity = o; m.depthWrite = o > 0.6; } }
+  function setOpacity(list, o, solid = o > 0.6) { for (const m of list) { m.opacity = o; m.depthWrite = solid; } }
 
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -369,8 +369,11 @@ export function createScene(canvas) {
     halves[0].position.x = sp * 1.0 + s.podFade * 2.2; halves[0].rotation.y = sp * 1.15;
     halves[1].position.x = -sp * 1.0 - s.podFade * 2.2; halves[1].rotation.y = -sp * 1.15;
     halves[0].position.y = halves[1].position.y = -s.podFade * 0.8;
-    const podO = clamp(1 - s.podFade);
-    setOpacity([shellMat, faceMat, stem.material], podO);
+    // dim: the pod sits faintly behind text in the later, text-heavy sections
+    const dimK = 1 - clamp(s.dim) * (mobile ? 0.88 : 0.5);
+    const podO = clamp(1 - s.podFade) * dimK;
+    // keep depth while only dimmed, or the cut faces show through the shell
+    setOpacity([shellMat, faceMat, stem.material], podO, clamp(1 - s.podFade) > 0.6);
     podGroup.visible = podO > 0.01;
     podGroup.updateMatrixWorld();
 
@@ -381,7 +384,9 @@ export function createScene(canvas) {
     const gridS = mobile ? 0.5 : 1;
     const dryness = clamp(s.brown);
     beanMat.roughness = lerp(0.3, 0.62, dryness); beanMat.clearcoat = lerp(0.8, 0.08, dryness); beanMat.sheen = lerp(0.6, 0.1, dryness);
-    const showBeans = s.split > 0.02 || s.grid > 0;
+    const showBeans = s.split > 0.02 || s.grid > 0 || s.orbit > 0.01;
+    const orb = clamp(s.orbit);
+    beanMat.opacity = lerp(1, dimK, orb); beanMat.depthWrite = true;
     beans.visible = showBeans;
     for (let i = 0; i < BEANS; i++) {
       const b = beanData[i];
@@ -413,6 +418,17 @@ export function createScene(canvas) {
         scale *= 1 - c;
       }
       if (b.rej) scale *= 1 - sstep(0.1, 0.5, s.cont);
+      // orbit: the beans come back and circle the whole pod
+      if (orb > 0) {
+        const o = sstep(b.seed * 0.35, 0.65 + b.seed * 0.35, orb);
+        const ang = (i / BEANS) * Math.PI * 2 + time * (0.25 + b.seed * 0.1);
+        const rad = (1.3 + (b.seed - 0.5) * 0.4) * s.podS * sm;
+        const op = new THREE.Vector3(Math.cos(ang) * rad, Math.sin(ang * 2 + b.seed * 6) * 0.12 * s.podS * sm, Math.sin(ang) * rad * 0.45);
+        op.applyAxisAngle(new THREE.Vector3(0, 0, 1), -0.35).add(podGroup.position);
+        p.lerp(op, o);
+        if (o > 0) q.slerp(tmpQ.setFromAxisAngle(new THREE.Vector3(0.3, 1, 0.2).normalize(), ang * 1.5 + b.seed * 9), o);
+        scale = lerp(scale, 0.8 * s.podS * sm, o);
+      }
       tmpM.compose(p, q, tmpS.setScalar(Math.max(scale, 0.0001)));
       beans.setMatrixAt(i, tmpM);
       tmpC.copy(pulpCol).lerp(b.dry, dryness);

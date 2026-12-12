@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { BUYER_WORDS, BUYER_INTRO, POSITIONS, normalisePhone, q, rpc, supabase, useData, greeting, naira, kg, tonnes, ago, dueLabel, when } from '../lib.js';
 import SeasonCard from '../season.jsx';
+import { payMath } from '../Prices.jsx';
 import { Action, Card, Chip, Empty, ErrorBox, Field, GradeChip, Loading, Stat, Btn, Icon, useToast } from '../ui.jsx';
 
 export default function Home() {
@@ -200,7 +201,7 @@ function FarmerHome() {
   const { profile } = useAuth();
   const toast = useToast();
   const [busy, setBusy] = useState(null);
-  const me = useData(() => q(supabase.from('farmers').select('full_name, bank_name, account_no, account_name, status, status_reason, farmer_groups(name, clients(name))').eq('id', profile.farmer_id).single()), []);
+  const me = useData(() => q(supabase.from('farmers').select('full_name, bank_name, account_no, account_name, status, status_reason, farmer_groups(name, clients(name, price_grade1, price_grade2, price_sub))').eq('id', profile.farmer_id).single()), []);
   const lots = useData(() => q(supabase.from('lot_farmers').select('kg, lots(id, code, status, grade, received_at, grades(grade, reason, moisture))').eq('farmer_id', profile.farmer_id)), []);
   const pays = useData(() => q(supabase.from('farmer_payments').select('id, lot_id, amount, kg, due_at, status, transfer_ref, paid_at, clients(name)').eq('farmer_id', profile.farmer_id)), []);
 
@@ -241,6 +242,13 @@ function FarmerHome() {
         <Link to="/payout" className="alert warn link-alert"><Icon name="bank" /><div><b>Add your bank account</b><span>Exporters pay you straight into it. Tap here to add it.</span></div></Link>
       )}
 
+      {me.data.farmer_groups?.clients && (() => { const c = me.data.farmer_groups.clients; return (
+        <Card className="soft buyer-card">
+          <p className="eyebrow">Your buyer this season</p>
+          <h3>{c.name} pays</h3>
+          <div className="buyer-prices"><span>Grade I <b>{naira(c.price_grade1)}/kg</b></span><span>Grade II <b>{naira(c.price_grade2)}/kg</b></span><span>Sub-grade <b>{naira(c.price_sub)}/kg</b></span></div>
+          <p className="small muted">This is the price today. The price on the day you deliver is the one you are paid, even if it changes later. The hub takes nothing from you.</p>
+        </Card>); })()}
       {latest ? (
         <Card className="farmer-hero">
           <div className="fh-top">
@@ -254,6 +262,7 @@ function FarmerHome() {
           </div>
           {latest.lots.status === 'received' && <p className="fh-note">Your cocoa is waiting to be graded. You will see the grade here.</p>}
           {latest.lots.status === 'hold' && <p className="fh-note warn-text">Your cocoa needs more drying ({latest.lots.grades?.[0]?.reason || 'moisture too high'}). Bring it back when it rattles.</p>}
+          {pay && <p className="fh-note small muted">How it was worked out: {payMath(pay)} ({latest.lots.grade} price) = {naira(pay.amount)}</p>}
           {pay && pay.status === 'due' && <p className="fh-note"><Icon name="clock" size={16} /> {pay.clients?.name} must pay you by {when(pay.due_at)} ({dueLabel(pay.due_at).text}).</p>}
           {pay && pay.status === 'confirmed' && <p className="fh-note ok-text"><Icon name="check" size={16} /> Paid and confirmed by you.</p>}
         </Card>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import { q, rpc, supabase, useData, naira, kg, when, dueLabel } from '../lib.js';
+import { PricesCard, payMath } from '../Prices.jsx';
 import { Btn, Chip, Empty, ErrorBox, Field, Icon, Loading, Page, Sheet, Stat, useToast } from '../ui.jsx';
 
 export default function Payments() {
@@ -10,6 +11,9 @@ export default function Payments() {
 
 function ClientPayments() {
   const toast = useToast();
+  const { profile } = useAuth();
+  const me = useData(() => q(supabase.from('clients').select('id, name, price_grade1, price_grade2, price_sub, fee_per_t').eq('id', profile.client_id).single()), []);
+  const o = useData(() => rpc('overview'), []);
   const [tab, setTab] = useState('due');
   const [paying, setPaying] = useState(null);
   const [ref, setRef] = useState('');
@@ -29,10 +33,12 @@ function ClientPayments() {
 
   return (
     <Page title="Pay farmers" sub="Pay each farmer directly, within 48 hours of grading. Then record the transfer here so the farmer can confirm it.">
+      {me.data && <PricesCard client={me.data} canEdit onSaved={me.reload} />}
       <div className="stats">
         <Stat icon="money" label="Still to pay" value={naira(dueTotal)} tone={dueTotal ? 'warn' : 'ok'} />
         <Stat icon="alert" label="Late payments" value={late} tone={late ? 'bad' : 'ok'} />
         <Stat icon="check" label="Confirmed by farmers" value={all.filter((x) => x.status === 'confirmed').length} tone="ok" />
+        <Stat icon="bank" label={`Hub fees so far (${o.data ? Number(o.data.graded_t).toFixed(1) : '…'} t graded)`} value={o.data ? naira(o.data.fees_ngn) : '…'} />
       </div>
       {late > 0 && <div className="alert bad"><Icon name="alert" /><div><b>Late payments hold your containers.</b><span>A container cannot be sealed while a farmer has waited more than 72 hours.</span></div></div>}
       <div className="seg wide-seg">
@@ -49,6 +55,7 @@ function ClientPayments() {
                 <div className="pay-main">
                   <b>{x.farmers?.full_name}</b>
                   <small>{x.lots?.code} · {x.lots?.grade} · {kg(x.kg)}</small>
+                  <small className="pay-math">{payMath(x)} = {naira(x.amount)}</small>
                   <small className="bank">{x.farmers?.account_no ? <><Icon name="bank" size={14} /> {x.farmers.bank_name} · {x.farmers.account_no} · {x.farmers.account_name}</> : <span className="warn-text">No bank account yet. Ask the hub to help the farmer add it.</span>}</small>
                 </div>
                 <div className="pay-side">
@@ -97,6 +104,7 @@ function FarmerPayments({ farmerId }) {
             return (
               <div key={x.id} className="pay">
                 <div className="pay-main"><b>{naira(x.amount)}</b><small>{x.clients?.name} · lot {x.lots?.code} · {x.lots?.grade} · {kg(x.kg)}</small>
+                  <small className="pay-math">{payMath(x)}</small>
                   {x.status === 'due' && <small>Due by {when(x.due_at)}</small>}
                   {x.transfer_ref && <small>Transfer ref {x.transfer_ref}</small>}
                 </div>

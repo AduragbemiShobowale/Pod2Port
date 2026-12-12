@@ -69,7 +69,7 @@ function hasWebGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
-const BASE = { podX: 1.6, podY: 0, podS: 1, tilt: -0.5, split: 0, podFade: 0, grid: 0, brown: 0, reject: 0, gridX: -1.6, cont: 0, contX: 1.6, map: 0, mapX: -1.9, route: 0, final: 0, mY: 1.55, mS: 0.46 };
+const BASE = { podX: 1.6, podY: 0, podS: 1, tilt: -0.5, split: 0, podFade: 0, grid: 0, brown: 0, reject: 0, gridX: -1.6, cont: 0, contX: 1.6, map: 0, mapX: -1.9, route: 0, final: 0, mY: 1.55, mS: 0.46, orbit: 0, dim: 0 };
 const KEYS = [
   ['#top', 0.5, {}],
   ['#pod', 0.5, { podX: -1.7, tilt: -0.12, podS: 1.12, mY: 1.3, mS: 0.6 }],
@@ -80,6 +80,23 @@ const KEYS = [
   ['#port', 0.3, { map: 1 }],
   ['#port', 0.72, { route: 1 }],
   ['#model', 0.15, { final: 1 }],
+  // act two: the pod grows back and the beans circle it. It holds in the margin of each section and
+  // only crosses sides in the gap between sections, so it never sweeps behind the text.
+  ['#services', 0.05, { podFade: 0, split: 0, podX: -3.0, podY: 0.1, podS: 0.72, tilt: -0.45, orbit: 1, dim: 1, mY: 0.2, mS: 0.55 }],
+  ['#services', 0.85, { podY: -0.15 }],
+  ['#for', 0.12, { podX: 3.05, podY: 0.1, tilt: 0.35 }],
+  ['#for', 0.85, { podY: -0.15 }],
+  ['#quality', 0.12, { podX: -3.05, podY: 0.15, podS: 0.66, tilt: -0.2 }],
+  ['#quality', 0.85, { podY: -0.15 }],
+  ['#season', 0.12, { podX: 3.0, podY: 0.1, podS: 0.75, tilt: 0.25 }],
+  ['#season', 0.85, { podY: -0.15 }],
+  ['#about', 0.12, { podX: -3.0, podY: 0.1, podS: 0.7, tilt: -0.4 }],
+  ['#about', 0.85, { podY: -0.15 }],
+  ['#faq', 0.12, { podX: 3.05, podY: 0.1, podS: 0.66, tilt: 0.3 }],
+  ['#faq', 0.85, { podY: -0.15 }],
+  ['#contact', 0.12, { podX: -3.0, podY: 0.1, podS: 0.7, tilt: -0.3 }],
+  ['#contact', 0.85, { podY: -0.1 }],
+  ['#who', 0.3, { podX: 3.0, podY: 0.2, podS: 0.75, tilt: 0.2 }],
 ];
 
 async function start() {
