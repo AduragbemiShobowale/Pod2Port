@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { prettyPhone } from '../lib.js';
+import { prettyPhone, POSITIONS } from '../lib.js';
 import { useAuth } from '../auth.jsx';
 import { q, rpc, supabase, useData, kg, when } from '../lib.js';
 import { Btn, Card, Chip, Empty, ErrorBox, Field, GradeChip, Icon, Loading, Page, Progress, Sheet, useToast } from '../ui.jsx';
@@ -13,7 +13,7 @@ export default function Containers() {
   const toast = useToast();
   const [openId, setOpenId] = useState(null);
   const [creating, setCreating] = useState(false);
-  const list = useData(() => q(supabase.from('containers').select('id, code, grade, status, fpis, naqs, fpis_cert, fpis_inspector, fpis_date, naqs_cert, naqs_inspector, naqs_date, seal_no, sealed_at, dispatched_at, delivered_at, destination, waybill, code_attempts, created_at, clients(id, name), orders(code), container_lots(lots(bags, net_kg))').order('created_at', { ascending: false })), []);
+  const list = useData(() => q(supabase.from('containers').select('id, code, grade, status, fpis, naqs, fpis_cert, fpis_inspector, fpis_date, naqs_cert, naqs_inspector, naqs_date, seal_no, sealed_at, dispatched_at, delivered_at, destination, waybill, code_attempts, received_name, received_position, created_at, clients(id, name), orders(code), container_lots(lots(bags, net_kg))').order('created_at', { ascending: false })), []);
   const open = list.data?.find((c) => c.id === openId);
 
   return (
@@ -107,7 +107,7 @@ function ContainerDetail({ c, canEdit, role, onChange, toast }) {
     { done: c.naqs, label: 'NAQS phytosanitary certificate', detail: c.naqs ? `${c.naqs_cert} · ${c.naqs_inspector} · ${c.naqs_date}` : 'Issued by the NAQS inspector' },
     { done: c.status !== 'building', label: 'Sealed', detail: c.seal_no ? `Seal ${c.seal_no} · ${when(c.sealed_at)}` : '' },
     { done: ['dispatched', 'delivered'].includes(c.status), label: 'Left the hub with a driver', detail: c.dispatched_at ? `${c.waybill} · ${when(c.dispatched_at)}` : '' },
-    { done: c.status === 'delivered', label: `Delivered${c.destination ? ' to ' + c.destination : ''}`, detail: c.delivered_at ? when(c.delivered_at) : '' },
+    { done: c.status === 'delivered', label: `Delivered${c.destination ? ' to ' + c.destination : ''}`, detail: c.delivered_at ? `${when(c.delivered_at)}${c.received_name ? ` · received by ${c.received_name} (${c.received_position})` : ''}` : '' },
   ];
 
   return (
@@ -243,6 +243,7 @@ function Trip({ c, role, toast, onChange }) {
   const t = useData(() => rpc('trip_info', { p_container: c.id }), [c.id, c.status, c.code_attempts]);
   const [busy, setBusy] = useState(null);
   const [sure, setSure] = useState(false);
+  const [rcv, setRcv] = useState({ name: '', position: '' });
   async function act(tag, fn, msg) {
     setBusy(tag);
     try { await fn(); toast(msg); await onChange(); t.reload(); setSure(false); } catch (e) { toast(e.message, 'bad'); }
@@ -262,6 +263,15 @@ function Trip({ c, role, toast, onChange }) {
         <div><small>Left the hub</small><b>{when(v.dispatched_at)}</b></div>
         <div><small>{v.delivered_at ? 'Delivered' : 'Going to'}</small><b>{v.delivered_at ? when(v.delivered_at) : v.destination}</b></div>
       </div>
+      {v.received_name && (
+        <div className="received">
+          <Icon name="check" />
+          <div><b>Received by {v.received_name}, {v.received_position}</b>
+            <small>{when(v.delivered_at)}{v.received_phone ? ` · ${prettyPhone(v.received_phone)}` : ''} · {v.received_via === 'exporter' ? 'confirmed by the exporter in the app' : 'recorded by the driver with the delivery code'}</small>
+            {role === 'client' && v.received_via === 'driver_code' && <small>Not someone from your company? Call the hub manager straight away.</small>}
+          </div>
+        </div>
+      )}
       {role === 'client' && c.status === 'dispatched' && v.code && (
         <div className="code-box">
           <small>Delivery code</small>
@@ -271,10 +281,17 @@ function Trip({ c, role, toast, onChange }) {
       )}
       {role === 'client' && c.status === 'dispatched' && (
         sure ? (
-          <div className="btn-row">
-            <span className="small">Confirm you have the container with seal {c.seal_no} intact?</span>
-            <Btn icon="check" busy={busy === 'rcv'} onClick={() => act('rcv', () => rpc('confirm_received', { p_container: c.id }), 'Delivery confirmed')}>Yes, received</Btn>
-            <Btn kind="ghost" onClick={() => setSure(false)}>No</Btn>
+          <div className="stack">
+            <span className="small">Confirm you have the container with seal <b>{c.seal_no}</b> intact. Who received it?</span>
+            <div className="recv two">
+              <Field label="Name"><input value={rcv.name} onChange={(e) => setRcv({ ...rcv, name: e.target.value })} placeholder="Full name" /></Field>
+              <Field label="Position"><input list="positions-c" value={rcv.position} onChange={(e) => setRcv({ ...rcv, position: e.target.value })} placeholder="e.g. Warehouse manager" /></Field>
+              <datalist id="positions-c">{POSITIONS.map((x) => <option key={x} value={x} />)}</datalist>
+            </div>
+            <div className="btn-row">
+              <Btn icon="check" busy={busy === 'rcv'} disabled={rcv.name.trim().length < 3 || !rcv.position.trim()} onClick={() => act('rcv', () => rpc('confirm_received', { p_container: c.id, p_name: rcv.name, p_position: rcv.position }), 'Delivery confirmed')}>Yes, received</Btn>
+              <Btn kind="ghost" onClick={() => setSure(false)}>Cancel</Btn>
+            </div>
           </div>
         ) : <button className="link" onClick={() => setSure(true)}>Driver’s phone not working? Confirm the delivery yourself</button>
       )}

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
-import { q, rpc, supabase, useData, greeting, naira, kg, tonnes, ago, dueLabel, when } from '../lib.js';
-import { Action, Card, Chip, Empty, ErrorBox, GradeChip, Loading, Stat, Btn, Icon, useToast } from '../ui.jsx';
+import { POSITIONS, normalisePhone, q, rpc, supabase, useData, greeting, naira, kg, tonnes, ago, dueLabel, when } from '../lib.js';
+import { Action, Card, Chip, Empty, ErrorBox, Field, GradeChip, Loading, Stat, Btn, Icon, useToast } from '../ui.jsx';
 
 export default function Home() {
   const { profile } = useAuth();
@@ -269,6 +269,7 @@ function DriverHome() {
   const toast = useToast();
   const trips = useData(() => rpc('my_trips'), []);
   const [code, setCode] = useState('');
+  const [rcv, setRcv] = useState({ name: '', position: '', phone: '' });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   if (trips.loading) return <Loading />;
@@ -278,8 +279,10 @@ function DriverHome() {
   async function deliver(e) {
     e.preventDefault(); setBusy(true); setMsg(null);
     try {
-      const r = await rpc('confirm_delivery', { p_container: now.id, p_code: code });
-      if (r.ok) { toast('Delivered. Thank you, safe journey back.'); setCode(''); }
+      const ph = rcv.phone.trim() ? normalisePhone(rcv.phone) : null;
+      if (rcv.phone.trim() && !ph) { setMsg('That phone number does not look right. Leave it empty if they will not give one.'); setBusy(false); return; }
+      const r = await rpc('confirm_delivery', { p_container: now.id, p_code: code, p_name: rcv.name, p_position: rcv.position, p_phone: ph });
+      if (r.ok) { toast('Delivered. Thank you, safe journey back.'); setCode(''); setRcv({ name: '', position: '', phone: '' }); }
       else setMsg(r.message);
       await trips.reload();
     } catch (x) { setMsg(x.message); }
@@ -299,10 +302,17 @@ function DriverHome() {
             <div><small>Truck</small><b>{now.truck_plate}</b></div>
           </div>
           <form className="deliver" onSubmit={deliver}>
-            <label htmlFor="dcode"><b>At the gate</b><span>Ask {now.exporter}’s staff to check the seal, then ask them for the 6-digit delivery code.</span></label>
+            <div className="deliver-head"><b>At the gate</b><span>Ask {now.exporter}’s staff to check the seal. Then write down who is receiving it and ask them for the 6-digit delivery code.</span></div>
+            <div className="recv">
+              <Field label="Name of person receiving"><input value={rcv.name} onChange={(e) => setRcv({ ...rcv, name: e.target.value })} placeholder="Full name" disabled={now.tries_left === 0} /></Field>
+              <Field label="Their position"><input list="positions" value={rcv.position} onChange={(e) => setRcv({ ...rcv, position: e.target.value })} placeholder="e.g. Warehouse manager" disabled={now.tries_left === 0} /></Field>
+              <Field label="Their phone (optional)"><input inputMode="tel" value={rcv.phone} onChange={(e) => setRcv({ ...rcv, phone: e.target.value })} placeholder="0803 123 4567" disabled={now.tries_left === 0} /></Field>
+              <datalist id="positions">{POSITIONS.map((x) => <option key={x} value={x} />)}</datalist>
+            </div>
+            <label htmlFor="dcode" className="small muted">Delivery code from {now.exporter}</label>
             <div className="inline-form">
               <input id="dcode" className="pin wide" inputMode="numeric" maxLength={6} placeholder="••••••" value={code} disabled={now.tries_left === 0} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
-              <Btn icon="check" busy={busy} disabled={code.length !== 6 || now.tries_left === 0}>Delivered</Btn>
+              <Btn icon="check" busy={busy} disabled={code.length !== 6 || rcv.name.trim().length < 3 || !rcv.position.trim() || now.tries_left === 0}>Delivered</Btn>
             </div>
             {msg && <p className="bad-text small">{msg}</p>}
             {now.tries_left === 0 && !msg && <p className="bad-text small">Locked after 5 wrong codes. Call the hub manager.</p>}
@@ -315,7 +325,7 @@ function DriverHome() {
           <div className="rows">
             {past.map((t) => (
               <div className="row" key={t.id}>
-                <span className="row-main"><b>{t.waybill} · {t.code}</b><small>{t.exporter} · {t.destination}</small></span>
+                <span className="row-main"><b>{t.waybill} · {t.code}</b><small>{t.exporter} · {t.destination}{t.received_name ? ` · received by ${t.received_name} (${t.received_position})` : ''}</small></span>
                 <span className="row-side"><Chip status="delivered" /><small>{when(t.delivered_at)}</small></span>
               </div>
             ))}

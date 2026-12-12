@@ -115,3 +115,5 @@ export function friendly(msg = '') {
 
 export const BANKS = ['Access Bank', 'Fidelity Bank', 'First Bank', 'FCMB', 'GTBank', 'Keystone Bank', 'Moniepoint', 'OPay', 'Polaris Bank', 'Stanbic IBTC', 'Sterling Bank', 'UBA', 'Union Bank', 'Wema Bank', 'Zenith Bank'];
 export const BAG_KG = 62.5;
+
+export const POSITIONS = ['Warehouse manager', 'Store keeper', 'Logistics officer', 'Quality officer', 'Security officer', 'Operations manager'];

@@ -405,3 +405,11 @@ a.row:hover, button.row:hover { background: var(--paper); }
 .trip-hero .fh-grid b { font-size: 18px; word-break: break-word; }
 .order-facts b { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 @media (max-width: 900px) { .shell.no-tabs .main { padding-bottom: 40px; } }
+.deliver-head { display: flex; flex-direction: column; gap: 2px; }
+.deliver-head span { color: var(--muted); font-size: 14px; }
+.recv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.recv.two { grid-template-columns: 1fr 1fr; }
+@media (max-width: 700px) { .recv, .recv.two { grid-template-columns: 1fr; } }
+.received { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin-top: 14px; border-radius: 14px; background: var(--ok-bg); color: var(--ok); }
+.received div { display: flex; flex-direction: column; gap: 2px; color: var(--char); }
+.received small { color: var(--muted); }
