@@ -1,0 +1,252 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../auth.jsx';
+import { q, rpc, supabase, useData, greeting, naira, kg, tonnes, ago, dueLabel, when } from '../lib.js';
+import { Action, Card, Chip, ErrorBox, GradeChip, Loading, Stat, Btn, Icon, useToast } from '../ui.jsx';
+
+export default function Home() {
+  const { profile } = useAuth();
+  const first = (profile.full_name || '').split(' ')[0];
+  return (
+    <div className="page">
+      <div className="hello">
+        <p className="eyebrow">{greeting()}, {first}</p>
+        <h1>{profile.role === 'farmer' ? 'Your cocoa' : 'What do you want to do?'}</h1>
+      </div>
+      {profile.role === 'farmer' ? <FarmerHome /> : profile.role === 'field_officer' ? <OfficerHome /> : profile.role === 'client' ? <ClientHome /> : <StaffHome role={profile.role} />}
+    </div>
+  );
+}
+
+/* ---------- hub staff + director ---------- */
+function StaffHome({ role }) {
+  const o = useData(() => rpc('overview'), []);
+  const recent = useData(() => q(supabase.from('lots').select('id, code, sample_code, bags, net_kg, status, grade, received_at, farmer_groups(name), clients(name)').order('received_at', { ascending: false }).limit(6)), []);
+  const v = o.data || {};
+  const actions = {
+    director: [
+      ['/approvals', 'shield', 'Approve exporters', 'Companies waiting to work with the hub', v.pending_clients],
+      ['/lots', 'sack', 'See all lots', 'Every delivery and its grade'],
+      ['/containers', 'box', 'Containers', 'What is being filled and what has shipped'],
+      ['/activity', 'activity', 'What happened today', 'Every action, who did it and when'],
+    ],
+    hub_manager: [
+      ['/receive', 'truck', 'Receive cocoa', 'Weigh a delivery and give it a lot code'],
+      ['/grade', 'flask', 'Grade a sample', 'Enter the cut-test results', v.awaiting_grade],
+      ['/containers', 'box', 'Build a container', 'Fill, check, seal and dispatch'],
+      ['/farmers', 'users', 'Farmers', 'Check plots and activate new farmers', v.pending_farmers],
+      ['/approvals', 'shield', 'Approve exporters', 'New companies waiting', v.pending_clients],
+      ['/lots', 'sack', 'All lots', 'Search every delivery'],
+    ],
+    grader: [
+      ['/grade', 'flask', 'Grade a sample', 'Enter the cut-test results', v.awaiting_grade],
+      ['/receive', 'truck', 'Receive cocoa', 'Weigh a delivery and give it a lot code'],
+    ],
+  }[role] || [];
+  return (
+    <>
+      {o.error && <ErrorBox error={o.error} retry={o.reload} />}
+      {role !== 'grader' && (
+        <div className="stats">
+          <Stat icon="sack" label="Received so far" value={o.loading ? '…' : tonnes(v.received_t)} />
+          <Stat icon="flask" label="Waiting to be graded" value={o.loading ? '…' : v.awaiting_grade} tone={v.awaiting_grade ? 'warn' : ''} to="/grade" />
+          <Stat icon="money" label="Farmer payments late" value={o.loading ? '…' : v.payments_late} tone={v.payments_late ? 'bad' : 'ok'} />
+          <Stat icon="box" label="Containers being filled" value={o.loading ? '…' : v.containers_building} to="/containers" />
+          {role === 'director' && <Stat icon="bank" label="Hub fees earned (est.)" value={o.loading ? '…' : naira(v.fees_ngn)} tone="gold" />}
+        </div>
+      )}
+      {(v.payments_late > 0 || v.disputed > 0) && (
+        <div className="alert bad">
+          <Icon name="alert" />
+          <div><b>{v.payments_late > 0 ? `${v.payments_late} farmer payment${v.payments_late > 1 ? 's are' : ' is'} late.` : ''} {v.disputed > 0 ? `${v.disputed} payment${v.disputed > 1 ? 's' : ''} disputed by farmers.` : ''}</b>
+            <span>Containers for that exporter cannot be sealed until farmers are paid.</span></div>
+        </div>
+      )}
+      <div className="actions">
+        {actions.map(([to, icon, t, x, b]) => <Action key={to + t} to={to} icon={icon} title={t} text={x} badge={b || null} />)}
+      </div>
+      {role === 'grader' ? <WaitingSamples /> : (
+        <section className="section">
+          <div className="section-head"><h2>Latest deliveries</h2><Link to="/lots" className="link">See all</Link></div>
+          {recent.loading ? <Loading /> : recent.error ? <ErrorBox error={recent.error} /> : (
+            <div className="rows">
+              {recent.data.map((l) => (
+                <Link to={`/lots?open=${l.code}`} key={l.id} className="row">
+                  <span className="row-main"><b>{l.code}</b><small>{l.farmer_groups?.name} · {l.bags} bags · {kg(l.net_kg)}</small></span>
+                  <span className="row-side"><GradeChip grade={l.grade} /><small>{ago(l.received_at)}</small></span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
+function WaitingSamples() {
+  const w = useData(() => q(supabase.from('lots').select('id, sample_code, bags, status, received_at').in('status', ['received', 'hold']).order('received_at')), []);
+  return (
+    <section className="section">
+      <div className="section-head"><h2>Samples waiting</h2><small className="muted">Sample codes only. Grading is blind.</small></div>
+      {w.loading ? <Loading /> : w.error ? <ErrorBox error={w.error} /> : w.data.length === 0 ? <p className="muted">Nothing waiting. Nice work.</p> : (
+        <div className="sample-grid">
+          {w.data.map((l) => (
+            <Link key={l.id} to={`/grade?s=${l.sample_code}`} className="sample">
+              <b>{l.sample_code}</b><small>{l.status === 'hold' ? 'Back from re-drying' : `Received ${ago(l.received_at)}`}</small>
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ---------- field officer ---------- */
+function OfficerHome() {
+  const { profile } = useAuth();
+  const f = useData(() => q(supabase.from('farmers').select('id, full_name, status, user_id, created_at, farmer_groups(name)').eq('registered_by', profile.id).order('created_at', { ascending: false })), []);
+  const list = f.data || [];
+  const noPin = list.filter((x) => x.status === 'active' && !x.user_id).length;
+  return (
+    <>
+      <div className="actions">
+        <Action to="/farmers?new=1" icon="plus" title="Register a farmer" text="Consent, phone number and plot location" tone="gold" />
+        <Action to="/farmers" icon="key" title="Give a farmer their PIN" text="For active farmers who cannot sign in yet" badge={noPin || null} />
+      </div>
+      <div className="stats">
+        <Stat label="Farmers you registered" value={list.length} icon="users" />
+        <Stat label="Waiting for checks" value={list.filter((x) => x.status === 'pending').length} icon="clock" tone="warn" />
+        <Stat label="Active" value={list.filter((x) => x.status === 'active').length} icon="check" tone="ok" />
+      </div>
+      <section className="section">
+        <div className="section-head"><h2>Recently registered</h2><Link to="/farmers" className="link">See all</Link></div>
+        {f.loading ? <Loading /> : (
+          <div className="rows">
+            {list.slice(0, 6).map((x) => (
+              <Link to="/farmers" key={x.id} className="row">
+                <span className="row-main"><b>{x.full_name}</b><small>{x.farmer_groups?.name}</small></span>
+                <span className="row-side"><Chip status={x.status} />{x.status === 'active' && !x.user_id && <small className="warn-text">Needs PIN</small>}</span>
+              </Link>
+            ))}
+            {list.length === 0 && <p className="muted">No farmers yet. Register your first one.</p>}
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
+/* ---------- exporter ---------- */
+function ClientHome() {
+  const o = useData(() => rpc('overview'), []);
+  const pays = useData(() => q(supabase.from('farmer_payments').select('id, amount, due_at, status, farmers(full_name), lots(code)').eq('status', 'due').order('due_at').limit(5)), []);
+  const v = o.data || {};
+  return (
+    <>
+      <div className="stats">
+        <Stat icon="money" label="Farmers to pay" value={o.loading ? '…' : v.payments_due} tone={v.payments_due ? 'warn' : 'ok'} to="/payments" />
+        <Stat icon="alert" label="Late (blocks dispatch)" value={o.loading ? '…' : v.payments_late} tone={v.payments_late ? 'bad' : 'ok'} to="/payments" />
+        <Stat icon="sack" label="Graded cocoa" value={o.loading ? '…' : tonnes(v.graded_t)} />
+        <Stat icon="box" label="Containers being filled" value={o.loading ? '…' : v.containers_building} to="/containers" />
+      </div>
+      <div className="actions">
+        <Action to="/payments" icon="money" title="Pay farmers" text="Pay within 48 hours of grading" badge={v.payments_due || null} tone="gold" />
+        <Action to="/lots" icon="sack" title="My lots" text="Each delivery, its grade and its farmers" />
+        <Action to="/containers" icon="box" title="My containers" text="Filling, sealed and on the way" />
+        <Action to="/trace" icon="map" title="Traceability" text="Plot locations, ready to download" />
+      </div>
+      <section className="section">
+        <div className="section-head"><h2>Next payments due</h2><Link to="/payments" className="link">See all</Link></div>
+        {pays.loading ? <Loading /> : pays.data?.length ? (
+          <div className="rows">
+            {pays.data.map((p) => {
+              const d = dueLabel(p.due_at);
+              return (
+                <Link to="/payments" key={p.id} className="row">
+                  <span className="row-main"><b>{p.farmers?.full_name}</b><small>{p.lots?.code} · {naira(p.amount)}</small></span>
+                  <span className="row-side"><span className={'chip ' + d.tone}>{d.text}</span></span>
+                </Link>
+              );
+            })}
+          </div>
+        ) : <p className="muted">All farmers are paid. Thank you.</p>}
+      </section>
+    </>
+  );
+}
+
+/* ---------- farmer ---------- */
+function FarmerHome() {
+  const { profile } = useAuth();
+  const toast = useToast();
+  const [busy, setBusy] = useState(null);
+  const me = useData(() => q(supabase.from('farmers').select('full_name, bank_name, account_no, account_name, status, farmer_groups(name, clients(name))').eq('id', profile.farmer_id).single()), []);
+  const lots = useData(() => q(supabase.from('lot_farmers').select('kg, lots(id, code, status, grade, received_at, grades(grade, reason, moisture))').eq('farmer_id', profile.farmer_id)), []);
+  const pays = useData(() => q(supabase.from('farmer_payments').select('id, lot_id, amount, kg, due_at, status, transfer_ref, paid_at, clients(name)').eq('farmer_id', profile.farmer_id)), []);
+
+  if (me.loading || lots.loading || pays.loading) return <Loading />;
+  if (me.error) return <ErrorBox error={me.error} />;
+  const sorted = [...(lots.data || [])].filter((x) => x.lots).sort((a, b) => new Date(b.lots.received_at) - new Date(a.lots.received_at));
+  const latest = sorted[0];
+  const pay = latest && pays.data.find((p) => p.lot_id === latest.lots.id);
+  const toConfirm = pays.data.filter((p) => p.status === 'paid');
+  const owed = pays.data.filter((p) => p.status === 'due').reduce((s, p) => s + Number(p.amount), 0);
+
+  async function confirm(p, yes) {
+    setBusy(p.id + yes);
+    try { await rpc('confirm_payment', { p_payment: p.id, p_received: yes }); toast(yes ? 'Thank you. Payment confirmed.' : 'We have told the hub. They will follow up.', yes ? 'ok' : 'bad'); pays.reload(); }
+    catch (e) { toast(e.message, 'bad'); }
+    setBusy(null);
+  }
+
+  return (
+    <>
+      {toConfirm.map((p) => (
+        <div key={p.id} className="confirm-card">
+          <Icon name="money" size={28} />
+          <div>
+            <b>{p.clients?.name} says they paid you {naira(p.amount)}</b>
+            <span>Transfer reference {p.transfer_ref || '—'} · {when(p.paid_at)}. Did the money reach your account?</span>
+            <div className="btn-row">
+              <Btn icon="check" busy={busy === p.id + true} onClick={() => confirm(p, true)}>Yes, I got it</Btn>
+              <Btn kind="ghost" busy={busy === p.id + false} onClick={() => confirm(p, false)}>No, not yet</Btn>
+            </div>
+          </div>
+        </div>
+      ))}
+      {!me.data.account_no && (
+        <Link to="/payout" className="alert warn link-alert"><Icon name="bank" /><div><b>Add your bank account</b><span>Exporters pay you straight into it. Tap here to add it.</span></div></Link>
+      )}
+
+      {latest ? (
+        <Card className="farmer-hero">
+          <div className="fh-top">
+            <span className="muted small">Latest delivery · {when(latest.lots.received_at)}</span>
+            <span className="muted small">Lot {latest.lots.code}</span>
+          </div>
+          <div className="fh-grid">
+            <div><small>Your cocoa</small><b>{kg(latest.kg)}</b></div>
+            <div><small>Grade</small><b><GradeChip grade={latest.lots.grade} /></b></div>
+            <div><small>{pay?.status === 'confirmed' ? 'You were paid' : 'You are owed'}</small><b className="gold">{pay ? naira(pay.amount) : '—'}</b></div>
+          </div>
+          {latest.lots.status === 'received' && <p className="fh-note">Your cocoa is waiting to be graded. You will see the grade here.</p>}
+          {latest.lots.status === 'hold' && <p className="fh-note warn-text">Your cocoa needs more drying ({latest.lots.grades?.[0]?.reason || 'moisture too high'}). Bring it back when it rattles.</p>}
+          {pay && pay.status === 'due' && <p className="fh-note"><Icon name="clock" size={16} /> {pay.clients?.name} must pay you by {when(pay.due_at)} ({dueLabel(pay.due_at).text}).</p>}
+          {pay && pay.status === 'confirmed' && <p className="fh-note ok-text"><Icon name="check" size={16} /> Paid and confirmed by you.</p>}
+        </Card>
+      ) : <Card><p className="muted">No deliveries yet. When you bring cocoa to the hub, it will show here.</p></Card>}
+
+      <div className="stats">
+        <Stat icon="money" label="Waiting to be paid" value={naira(owed)} tone={owed ? 'warn' : 'ok'} to="/payments" />
+        <Stat icon="sack" label="Deliveries" value={sorted.length} />
+        <Stat icon="users" label="Your group" value={me.data.farmer_groups?.name || '—'} text />
+      </div>
+
+      <div className="actions">
+        <Action to="/payments" icon="money" title="My money" text="Every payment and its status" />
+        <Action to="/payout" icon="bank" title="My bank account" text={me.data.account_no ? `${me.data.bank_name} ····${me.data.account_no.slice(-4)}` : 'Not added yet'} />
+      </div>
+    </>
+  );
+}

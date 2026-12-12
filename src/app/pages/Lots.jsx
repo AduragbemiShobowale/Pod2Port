@@ -1,0 +1,112 @@
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth.jsx';
+import { q, supabase, useData, kg, naira, when, dueLabel } from '../lib.js';
+import { Chip, Empty, ErrorBox, GradeChip, Loading, Page, Search, Sheet } from '../ui.jsx';
+
+const FILTERS = [['all', 'All'], ['received', 'Waiting'], ['graded', 'Graded'], ['hold', 'On hold'], ['allocated', 'In container'], ['shipped', 'Shipped']];
+
+export default function Lots() {
+  const { profile } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const [term, setTerm] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [open, setOpen] = useState(null);
+  const lots = useData(() => q(supabase.from('lots').select('id, code, sample_code, bags, net_kg, status, grade, received_at, farmer_groups(name), clients(name)').order('received_at', { ascending: false })), []);
+
+  useEffect(() => {
+    const c = params.get('open');
+    if (c && lots.data) { const l = lots.data.find((x) => x.code === c); if (l) setOpen(l); }
+  }, [params, lots.data]);
+
+  const list = (lots.data || []).filter((l) =>
+    (filter === 'all' || l.status === filter) &&
+    (!term || [l.code, l.farmer_groups?.name, l.clients?.name, l.grade].join(' ').toLowerCase().includes(term.toLowerCase())));
+  const isClient = profile.role === 'client';
+
+  return (
+    <Page title={isClient ? 'My lots' : 'Lots'} sub="Every delivery to the hub. Tap one to see its farmers, grade and payments.">
+      <div className="toolbar">
+        <Search value={term} onChange={setTerm} placeholder="Search lot code, group or grade" />
+        <div className="filters">
+          {FILTERS.map(([k, l]) => <button key={k} className={'pill' + (filter === k ? ' on' : '')} onClick={() => setFilter(k)}>{l}</button>)}
+        </div>
+      </div>
+      {lots.loading ? <Loading /> : lots.error ? <ErrorBox error={lots.error} retry={lots.reload} /> : list.length === 0 ? <Empty icon="sack" title="No lots match" text="Try another search or filter." /> : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>Lot</th><th>Group</th>{!isClient && <th>Exporter</th>}<th className="num">Bags</th><th className="num">Weight</th><th>Grade</th><th>Status</th><th>Received</th></tr></thead>
+            <tbody>
+              {list.map((l) => (
+                <tr key={l.id} onClick={() => setOpen(l)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setOpen(l)}>
+                  <td><b>{l.code}</b></td>
+                  <td>{l.farmer_groups?.name}</td>
+                  {!isClient && <td>{l.clients?.name}</td>}
+                  <td className="num">{l.bags}</td>
+                  <td className="num">{kg(l.net_kg)}</td>
+                  <td><GradeChip grade={l.grade} /></td>
+                  <td><Chip status={l.status} /></td>
+                  <td className="muted">{when(l.received_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Sheet open={!!open} onClose={() => { setOpen(null); if (params.get('open')) setParams({}); }} title={open ? `Lot ${open.code}` : ''} wide>
+        {open && <LotDetail lot={open} />}
+      </Sheet>
+    </Page>
+  );
+}
+
+function LotDetail({ lot }) {
+  const d = useData(() => Promise.all([
+    q(supabase.from('lot_farmers').select('kg, farmers(full_name, phone)').eq('lot_id', lot.id)),
+    q(supabase.from('grades').select('*').eq('lot_id', lot.id).order('graded_at', { ascending: false })),
+    q(supabase.from('farmer_payments').select('id, amount, status, due_at, transfer_ref, farmers(full_name)').eq('lot_id', lot.id)),
+    q(supabase.from('container_lots').select('containers(code, status)').eq('lot_id', lot.id)),
+  ]), [lot.id]);
+  if (d.loading) return <Loading />;
+  if (d.error) return <ErrorBox error={d.error} />;
+  const [farmers, grades, pays, cont] = d.data;
+  const g = grades[0];
+  return (
+    <div className="stack">
+      <div className="summary">
+        <div><small>Group</small><b>{lot.farmer_groups?.name}</b></div>
+        <div><small>Exporter</small><b>{lot.clients?.name}</b></div>
+        <div><small>Bags · weight</small><b>{lot.bags} · {kg(lot.net_kg)}</b></div>
+        <div><small>Status</small><b><Chip status={lot.status} /></b></div>
+        <div><small>Grade</small><b><GradeChip grade={lot.grade} /></b></div>
+        <div><small>Container</small><b>{cont[0]?.containers?.code || '—'}</b></div>
+      </div>
+      {g && (
+        <div className="cut-test">
+          <h3>Cut test <small className="muted">· {when(g.graded_at)}</small></h3>
+          <div className="cut-grid">
+            {[['Moisture', g.moisture, '%'], ['Foreign matter', g.foreign_matter, '%'], ['Mouldy', g.mouldy, '%'], ['Slaty', g.slaty, '%'], ['Defective', g.defective, '%'], ['Bean count', g.bean_count, '']].map(([l, val, u]) => (
+              <div key={l}><small>{l}</small><b>{val ?? '—'}{u}</b></div>
+            ))}
+          </div>
+          {g.reason && <p className="muted small">{g.reason}</p>}
+        </div>
+      )}
+      <h3>Farmers in this lot</h3>
+      <div className="rows compact">
+        {farmers.map((f, i) => {
+          const p = pays.find((x) => x.farmers?.full_name === f.farmers?.full_name);
+          const due = p?.status === 'due' ? dueLabel(p.due_at) : null;
+          return (
+            <div className="row" key={i}>
+              <span className="row-main"><b>{f.farmers?.full_name}</b><small>{kg(f.kg)}</small></span>
+              <span className="row-side">
+                {p ? <><b>{naira(p.amount)}</b>{due ? <span className={'chip ' + due.tone}>{due.text}</span> : <Chip status={p.status} />}</> : <small className="muted">No payment yet</small>}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
