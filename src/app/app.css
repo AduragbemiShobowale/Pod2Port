@@ -450,3 +450,46 @@ a.row:hover, button.row:hover { background: var(--paper); }
 .season-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .season-advice { margin: 12px 0 0; padding: 10px 12px; background: var(--paper); border-radius: 10px; font-size: .86rem; }
 @media (max-width: 560px) { .sbar-m { font-size: .6rem; } .season-tip { width: 170px; } }
+.buyer-kind { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 18px; font-size: .9rem; color: var(--muted); } .buyer-kind .chip { flex: none; }
+.small-seg { display: inline-flex; margin-bottom: 16px; }
+.enq-list { display: grid; gap: 14px; }
+.enq-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.enq-top small { display: block; }
+.enq-kind { margin: 8px 0 0; }
+.enq-msg { white-space: pre-wrap; margin: 10px 0 14px; }
+.enq-foot { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+
+/* sign-in: drifting beans that react to the cursor */
+.login-art { position: relative; overflow: hidden; }
+.login-art > :not(.bean-field) { position: relative; z-index: 1; }
+.bean-field { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.login-art h1 { background: linear-gradient(100deg, var(--ivory) 30%, var(--gold) 50%, var(--ivory) 70%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: p2p-shine 6s ease-in-out infinite; }
+@keyframes p2p-shine { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
+.login-box { animation: p2p-rise .6s cubic-bezier(.2, .8, .2, 1) both; }
+.demo-btn { transition: transform .15s, box-shadow .15s, border-color .15s; }
+.demo-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 18px -10px rgba(69, 39, 25, .45); }
+@keyframes p2p-rise { from { opacity: 0; transform: translateY(14px); } }
+
+/* first-visit welcome */
+.welcome-wrap { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: rgba(30, 17, 10, .55); backdrop-filter: blur(4px); animation: p2p-fade .3s both; }
+.welcome { position: relative; overflow: hidden; width: min(460px, 100%); background: var(--paper); border-radius: 26px; padding: 34px 30px 28px; text-align: center; box-shadow: 0 40px 90px -30px rgba(30, 17, 10, .7); animation: p2p-pop .55s cubic-bezier(.2, 1.3, .3, 1) both; }
+.welcome-mark { display: grid; place-items: center; margin: -6px auto 6px; color: var(--cocoa); }
+.welcome .eyebrow { justify-content: center; }
+.welcome h2 { font-size: 1.7rem; margin: 4px 0 6px; color: var(--deep); }
+.welcome-line { font-size: 1.05rem; color: var(--terra); font-weight: 600; margin: 0 0 20px; }
+.welcome-tips { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 10px; text-align: left; }
+.welcome-tips li { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: .92rem; animation: p2p-rise .5s both; }
+.welcome-tips li:nth-child(1) { animation-delay: .35s; } .welcome-tips li:nth-child(2) { animation-delay: .45s; } .welcome-tips li:nth-child(3) { animation-delay: .55s; }
+.welcome-tips span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--ivory); color: var(--cocoa); flex: none; }
+.welcome-go { background: var(--deep); color: var(--ivory); width: 100%; min-height: 52px; font-size: 1rem; }
+.welcome-go:hover { background: var(--cocoa); }
+.welcome-confetti i { position: absolute; top: -12px; left: calc(var(--i) * 7.2% + 2%); width: 9px; height: 6px; border-radius: 50%; background: var(--cocoa); opacity: 0; animation: p2p-drop 2.4s calc(var(--i) * .09s) ease-in forwards; }
+.welcome-confetti i:nth-child(3n) { background: var(--gold); } .welcome-confetti i:nth-child(3n+1) { background: var(--terra); }
+@keyframes p2p-fade { from { opacity: 0; } }
+@keyframes p2p-pop { from { opacity: 0; transform: translateY(24px) scale(.92); } }
+@keyframes p2p-drop { 0% { opacity: 0; transform: translateY(0) rotate(0); } 10% { opacity: .9; } 100% { opacity: 0; transform: translateY(560px) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .login-art h1, .login-box, .welcome, .welcome-wrap, .welcome-tips li { animation: none; }
+  .login-art h1 { color: var(--ivory); background: none; }
+  .welcome-confetti { display: none; }
+}

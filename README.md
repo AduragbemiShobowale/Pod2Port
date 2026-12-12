@@ -37,9 +37,17 @@ The sign-in page has one-click buttons for each of these.
 | Grader | grader@demo.pod2port.app | pod2port-demo |
 | Field officer | officer@demo.pod2port.app | pod2port-demo |
 | Exporter (Ridgeway Cocoa) | client@demo.pod2port.app | pod2port-demo |
+| Processor (Akure Grind) | processor@demo.pod2port.app | pod2port-demo |
+| Licensed buying agent (Oyelaran Trading) | agent@demo.pod2port.app | pod2port-demo |
 | Farmer (Bisi Akinola) | phone 0803 000 0001 | PIN 1234 |
 | Driver (Musa Danjuma, free) | phone 0803 999 0001 | PIN 2468 |
 | Driver (Chidi Okafor, on a trip) | phone 0803 999 0002 | PIN 1357 |
+
+**Buyers.** Exporters, processors and licensed buying agents all use the buyer dashboard (orders, farmer payments, My cocoa, containers, traceability). The difference: only an exporter's containers need FPIS and NAQS certificates before sealing, because the others stay in Nigeria. The dashboard says which kind of buyer you are.
+
+**Welcome.** A new account sees a one-time welcome dialog with tips for its role (stored as `profiles.welcomed_at`). Demo accounts see it once per browser.
+
+**Website enquiries.** The contact form on the public site saves to `enquiries` through `submit_enquiry` (anyone can send; length checks and a per-email and hourly limit). Director and hub manager read them on the Enquiries page and mark them answered.
 
 ## Who sees what
 

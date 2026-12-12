@@ -82,6 +82,13 @@ export const STATUS_WORDS = {
   clear: 'Clear', flagged: 'Flagged',
 };
 
+export const BUYER_WORDS = { exporter: 'Exporter', processor: 'Processor', trader: 'Licensed buying agent' };
+export const BUYER_INTRO = {
+  exporter: 'You export cocoa beans. Your containers are inspected by FPIS and NAQS at the hub, then trucked to the port.',
+  processor: 'You grind cocoa here in Nigeria. Your containers go straight to your factory, so no export certificates (FPIS, NAQS) are needed.',
+  trader: 'You buy cocoa as a licensed buying agent and sell it on. The hub grades and holds it for you; export certificates are your final buyer’s job, so none are needed here.',
+};
+export const roleWord = (p) => (p?.role === 'client' ? BUYER_WORDS[p.clients?.kind] || 'Exporter' : ROLE_WORDS[p?.role]);
 export const ROLE_WORDS = { director: 'Director', hub_manager: 'Hub manager', grader: 'Grader', field_officer: 'Field officer', client: 'Exporter', farmer: 'Farmer', driver: 'Driver' };
 
 /* tiny data hook */

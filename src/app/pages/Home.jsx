@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
-import { POSITIONS, normalisePhone, q, rpc, supabase, useData, greeting, naira, kg, tonnes, ago, dueLabel, when } from '../lib.js';
+import { BUYER_WORDS, BUYER_INTRO, POSITIONS, normalisePhone, q, rpc, supabase, useData, greeting, naira, kg, tonnes, ago, dueLabel, when } from '../lib.js';
 import SeasonCard from '../season.jsx';
 import { Action, Card, Chip, Empty, ErrorBox, Field, GradeChip, Loading, Stat, Btn, Icon, useToast } from '../ui.jsx';
 
@@ -36,6 +36,7 @@ function StaffHome({ role }) {
       ['/trace', 'map', 'Traceability', 'Every lot back to its farmers and plots'],
       ['/drivers', 'steer', 'Drivers', 'Who drives containers and their trips'],
       ['/groups', 'map', 'Farmer groups', 'Which exporter each group sells to'],
+      ['/enquiries', 'mail', 'Website enquiries', 'Messages from the contact form', v.enquiries_new],
     ],
     hub_manager: [
       ['/receive', 'truck', 'Receive cocoa', 'Weigh a delivery and give it a lot code'],
@@ -47,6 +48,7 @@ function StaffHome({ role }) {
       ['/farmers', 'users', 'Farmers', 'Check plots and activate new farmers', v.pending_farmers],
       ['/approvals', 'shield', 'Approve exporters', 'New companies waiting', v.pending_clients],
       ['/lots', 'sack', 'All lots', 'Search every delivery'],
+      ['/enquiries', 'mail', 'Website enquiries', 'Messages from the contact form', v.enquiries_new],
     ],
     grader: [
       ['/grade', 'flask', 'Grade a sample', 'Enter the cut-test results', v.awaiting_grade],
@@ -149,11 +151,14 @@ function OfficerHome() {
 
 /* ---------- exporter ---------- */
 function ClientHome() {
+  const { profile } = useAuth();
+  const kind = profile.clients?.kind || 'exporter';
   const o = useData(() => rpc('overview'), []);
   const pays = useData(() => q(supabase.from('farmer_payments').select('id, amount, due_at, status, farmers(full_name), lots(code)').eq('status', 'due').order('due_at').limit(5)), []);
   const v = o.data || {};
   return (
     <>
+      <p className="buyer-kind"><span className={'chip ' + (kind === 'exporter' ? 'ok' : 'info')}>{BUYER_WORDS[kind]}</span> {BUYER_INTRO[kind]}</p>
       <div className="stats">
         <Stat icon="money" label="Farmers to pay" value={o.loading ? '…' : v.payments_due} tone={v.payments_due ? 'warn' : 'ok'} to="/payments" />
         <Stat icon="alert" label="Late (blocks dispatch)" value={o.loading ? '…' : v.payments_late} tone={v.payments_late ? 'bad' : 'ok'} to="/payments" />

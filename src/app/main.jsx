@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { ROLE_WORDS } from './lib.js';
+import { ROLE_WORDS, roleWord } from './lib.js';
 import { AuthProvider, useAuth } from './auth.jsx';
 import { Icon, ToastProvider, Loading, Btn, Sheet } from './ui.jsx';
 import Login from './pages/Login.jsx';
@@ -13,6 +13,8 @@ import Containers from './pages/Containers.jsx';
 import Farmers from './pages/Farmers.jsx';
 import Approvals from './pages/Approvals.jsx';
 import Activity from './pages/Activity.jsx';
+import Enquiries from './pages/Enquiries.jsx';
+import Welcome from './Welcome.jsx';
 import Payments from './pages/Payments.jsx';
 import Trace from './pages/Trace.jsx';
 import Payout from './pages/Payout.jsx';
@@ -35,12 +37,12 @@ const NAV = {
 
 /* every screen a role may open: its menu, plus screens linked from its home page. Anything else sends you home. */
 const EXTRA = {
-  director: ['/farmers', '/trace', '/drivers'],
-  hub_manager: ['/lots', '/approvals'],
+  director: ['/farmers', '/trace', '/drivers', '/enquiries'],
+  hub_manager: ['/lots', '/approvals', '/enquiries'],
 };
 const PAGES = {
   '/receive': Receive, '/grade': Grade, '/lots': Lots, '/containers': Containers, '/farmers': Farmers,
-  '/approvals': Approvals, '/orders': Orders, '/drivers': Drivers, '/groups': Groups, '/activity': Activity, '/payments': Payments, '/trace': Trace, '/payout': Payout,
+  '/approvals': Approvals, '/orders': Orders, '/drivers': Drivers, '/groups': Groups, '/activity': Activity, '/enquiries': Enquiries, '/payments': Payments, '/trace': Trace, '/payout': Payout,
 };
 const allowedFor = (role) => [...(NAV[role] || []).map(([to]) => to), ...(EXTRA[role] || [])];
 
@@ -115,7 +117,7 @@ function Shell() {
         </nav>
         <div className="side-user">
           <span className="avatar">{initials}</span>
-          <div><b>{profile.full_name}</b><small>{ROLE_WORDS[profile.role]}{profile.clients?.name ? ' · ' + profile.clients.name : ''}</small></div>
+          <div><b>{profile.full_name}</b><small>{roleWord(profile)}{profile.clients?.name ? ' · ' + profile.clients.name : ''}</small></div>
           <SignOutButton />
         </div>
       </aside>
@@ -133,6 +135,7 @@ function Shell() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <Welcome />
       {nav.length > 1 && <nav className="tabs" aria-label="Main">
         {nav.map(([to, label, icon]) => (
           <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => 'tab' + (isActive ? ' on' : '')}>

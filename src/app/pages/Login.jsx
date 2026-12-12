@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase, normalisePhone, phoneEmail, pinPassword, friendly } from '../lib.js';
 import { Btn, Field, Icon } from '../ui.jsx';
+import BeanField from '../BeanField.jsx';
 
 const DEMO = [
   { label: 'Director', who: 'Tola Adeyemi', email: 'director@demo.pod2port.app', icon: 'shield' },
@@ -9,6 +10,8 @@ const DEMO = [
   { label: 'Grader', who: 'Funmi Ojo', email: 'grader@demo.pod2port.app', icon: 'flask' },
   { label: 'Field officer', who: 'Segun Alabi', email: 'officer@demo.pod2port.app', icon: 'users' },
   { label: 'Exporter', who: 'Amaka Eze · Ridgeway', email: 'client@demo.pod2port.app', icon: 'box' },
+  { label: 'Processor', who: 'Femi Ojo · Akure Grind', email: 'processor@demo.pod2port.app', icon: 'flask' },
+  { label: 'Buying agent', who: 'Kemi Oyelaran · Oyelaran Trading', email: 'agent@demo.pod2port.app', icon: 'cart' },
   { label: 'Farmer', who: 'Bisi Akinola', phone: '08030000001', pin: '1234', icon: 'sack' },
   { label: 'Driver', who: 'Musa Danjuma', phone: '08039990001', pin: '2468', icon: 'truck' },
 ];
@@ -63,6 +66,7 @@ export default function Login() {
   return (
     <div className="login">
       <div className="login-art">
+        <BeanField />
         <a href="/"><img src="/brand/pod2port-horizontal-white.svg" alt="Pod2Port — From African Pods to Global Markets" className="login-logo" /></a>
         <div>
           <h1>The Lot Register</h1>
@@ -78,7 +82,7 @@ export default function Login() {
 
       <div className="login-panel">
         <div className="login-box">
-          <h2>{mode === 'signup' ? 'Request an exporter account' : 'Sign in'}</h2>
+          <h2>{mode === 'signup' ? 'Request a buyer account' : 'Sign in'}</h2>
           {mode !== 'signup' && (
             <div className="seg" role="tablist">
               <button role="tab" aria-selected={mode === 'phone'} className={mode === 'phone' ? 'on' : ''} onClick={() => { setMode('phone'); setError(''); }}><Icon name="phone" size={16} /> Phone &amp; PIN</button>
@@ -103,7 +107,7 @@ export default function Login() {
               <Field label="Email"><input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
               <Field label="Password"><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
               <Btn busy={busy === 'email'} className="block big">Sign in</Btn>
-              <button type="button" className="link center" onClick={() => { setMode('signup'); setError(''); }}>New exporter? Request an account</button>
+              <button type="button" className="link center" onClick={() => { setMode('signup'); setError(''); }}>New exporter, processor or buying agent? Request an account</button>
             </form>
           )}
           {mode === 'signup' && (

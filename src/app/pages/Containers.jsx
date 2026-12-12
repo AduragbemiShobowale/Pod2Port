@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { prettyPhone, POSITIONS } from '../lib.js';
+import { BUYER_WORDS, prettyPhone, POSITIONS } from '../lib.js';
 import { useAuth } from '../auth.jsx';
 import { q, rpc, supabase, useData, kg, when } from '../lib.js';
 import { Btn, Card, Chip, Empty, ErrorBox, Field, GradeChip, Icon, Loading, Page, Progress, Sheet, useToast } from '../ui.jsx';
@@ -13,11 +13,11 @@ export default function Containers() {
   const toast = useToast();
   const [openId, setOpenId] = useState(null);
   const [creating, setCreating] = useState(false);
-  const list = useData(() => q(supabase.from('containers').select('id, code, grade, status, fpis, naqs, fpis_cert, fpis_inspector, fpis_date, naqs_cert, naqs_inspector, naqs_date, seal_no, sealed_at, dispatched_at, delivered_at, destination, waybill, code_attempts, received_name, received_position, created_at, clients(id, name), orders(code, needed_by, containers), container_lots(lots(bags, net_kg))').order('created_at', { ascending: false })), []);
+  const list = useData(() => q(supabase.from('containers').select('id, code, grade, status, fpis, naqs, fpis_cert, fpis_inspector, fpis_date, naqs_cert, naqs_inspector, naqs_date, seal_no, sealed_at, dispatched_at, delivered_at, destination, waybill, code_attempts, received_name, received_position, created_at, clients(id, name, kind), orders(code, needed_by, containers), container_lots(lots(bags, net_kg))').order('created_at', { ascending: false })), []);
   const open = list.data?.find((c) => c.id === openId);
 
   return (
-    <Page title="Containers" sub="A container is sealed at exactly 200 bags, after FPIS and NAQS certificates, with every farmer paid. Then a driver takes it to the exporter."
+    <Page title="Containers" sub="A container is sealed at exactly 200 bags with every farmer paid, and export containers also need FPIS and NAQS certificates. Then a driver takes it to the buyer."
       actions={canEdit && <Btn icon="plus" onClick={() => setCreating(true)}>Open a container</Btn>}>
       {list.loading ? <Loading /> : list.error ? <ErrorBox error={list.error} retry={list.reload} /> : list.data.length === 0 ? <Empty icon="box" title="No containers yet" /> : (
         <div className="cont-grid">
@@ -31,8 +31,10 @@ export default function Containers() {
                 <div className="cont-bags"><b>{bags}</b><span>/ {FULL} bags</span></div>
                 <Progress value={bags} max={FULL} tone={bags === FULL ? 'ok' : ''} />
                 <div className="checks">
-                  <span className={c.fpis ? 'on' : ''}><Icon name={c.fpis ? 'check' : 'clock'} size={14} /> FPIS</span>
-                  <span className={c.naqs ? 'on' : ''}><Icon name={c.naqs ? 'check' : 'clock'} size={14} /> NAQS</span>
+                  {(c.clients?.kind || 'exporter') === 'exporter' ? (<>
+                    <span className={c.fpis ? 'on' : ''}><Icon name={c.fpis ? 'check' : 'clock'} size={14} /> FPIS</span>
+                    <span className={c.naqs ? 'on' : ''}><Icon name={c.naqs ? 'check' : 'clock'} size={14} /> NAQS</span>
+                  </>) : <span className="on">Local · no export checks</span>}
                   {c.seal_no && <span className="on"><Icon name="seal" size={14} /> {c.seal_no}</span>}
                   {c.waybill && <span className={c.status === 'delivered' ? 'on' : ''}><Icon name="truck" size={14} /> {c.waybill}</span>}
                 </div>
@@ -101,10 +103,11 @@ function ContainerDetail({ c, canEdit, role, onChange, onRemoved, toast }) {
   const [inside, eligible] = d.data;
   const bags = inside.reduce((s, x) => s + (x.lots?.bags || 0), 0);
   const left = FULL - bags;
+  const exportBox = (c.clients?.kind || 'exporter') === 'exporter';
   const steps = [
     { done: bags === FULL, label: `Fill to ${FULL} bags`, detail: `${bags} of ${FULL}` },
-    { done: c.fpis, label: 'FPIS quality certificate', detail: c.fpis ? `${c.fpis_cert} · ${c.fpis_inspector} · ${c.fpis_date}` : 'Issued by the FPIS inspector' },
-    { done: c.naqs, label: 'NAQS phytosanitary certificate', detail: c.naqs ? `${c.naqs_cert} · ${c.naqs_inspector} · ${c.naqs_date}` : 'Issued by the NAQS inspector' },
+    ...(!exportBox ? [] : [{ done: c.fpis, label: 'FPIS quality certificate', detail: c.fpis ? `${c.fpis_cert} · ${c.fpis_inspector} · ${c.fpis_date}` : 'Issued by the FPIS inspector' },
+    { done: c.naqs, label: 'NAQS phytosanitary certificate', detail: c.naqs ? `${c.naqs_cert} · ${c.naqs_inspector} · ${c.naqs_date}` : 'Issued by the NAQS inspector' }]),
     { done: c.status !== 'building', label: 'Sealed', detail: c.seal_no ? `Seal ${c.seal_no} · ${when(c.sealed_at)}` : '' },
     { done: ['dispatched', 'delivered'].includes(c.status), label: 'Left the hub with a driver', detail: c.dispatched_at ? `${c.waybill} · ${when(c.dispatched_at)}` : '' },
     { done: c.status === 'delivered', label: `Delivered${c.destination ? ' to ' + c.destination : ''}`, detail: c.delivered_at ? `${when(c.delivered_at)}${c.received_name ? ` · received by ${c.received_name} (${c.received_position})` : ''}` : '' },
@@ -113,7 +116,7 @@ function ContainerDetail({ c, canEdit, role, onChange, onRemoved, toast }) {
   return (
     <div className="stack">
       <div className="summary">
-        <div><small>Exporter</small><b>{c.clients?.name}</b></div>
+        <div><small>{BUYER_WORDS[c.clients?.kind] || 'Buyer'}</small><b>{c.clients?.name}</b></div>
         <div><small>Grade</small><b><GradeChip grade={c.grade} /></b></div>
         <div><small>Status</small><b><Chip status={c.status} /></b></div>
         {c.orders?.code && <div><small>Order</small><b>{c.orders.code}</b></div>}
@@ -154,10 +157,14 @@ function ContainerDetail({ c, canEdit, role, onChange, onRemoved, toast }) {
           </div>
 
           <Card className="soft">
-            <h3>Inspection certificates</h3>
-            <p className="muted small">The FPIS and NAQS inspectors issue these at the hub. Copy the details from the paper certificate.</p>
-            <Inspection c={c} kind="fpis" label="FPIS quality" toast={toast} onChange={async () => { await onChange(); d.reload(); }} />
-            <Inspection c={c} kind="naqs" label="NAQS phytosanitary" toast={toast} onChange={async () => { await onChange(); d.reload(); }} />
+            {exportBox ? (<>
+              <h3>Inspection certificates</h3>
+              <p className="muted small">The FPIS and NAQS inspectors issue these at the hub. Copy the details from the paper certificate.</p>
+              <Inspection c={c} kind="fpis" label="FPIS quality" toast={toast} onChange={async () => { await onChange(); d.reload(); }} />
+              <Inspection c={c} kind="naqs" label="NAQS phytosanitary" toast={toast} onChange={async () => { await onChange(); d.reload(); }} />
+            </>) : (
+              <p className="muted small"><b>No export certificates needed.</b> {c.clients?.name} is a {(BUYER_WORDS[c.clients?.kind] || '').toLowerCase()}, so this container stays in Nigeria. FPIS and NAQS only inspect cocoa going abroad.</p>
+            )}
             <h3>Seal</h3>
             <div className="inline-form">
               <input placeholder="Seal number, e.g. P2P-004418" value={seal} onChange={(e) => setSeal(e.target.value)} aria-label="Seal number" />

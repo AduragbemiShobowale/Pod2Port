@@ -10,7 +10,7 @@ export function AuthProvider({ children }) {
     if (!session) return setState({ loading: false, session: null, profile: null });
     const { data } = await supabase
       .from('profiles')
-      .select('id, role, full_name, client_id, farmer_id, clients(name, status)')
+      .select('id, role, full_name, client_id, farmer_id, welcomed_at, clients(name, status, kind)')
       .eq('id', session.user.id)
       .maybeSingle();
     setState({ loading: false, session, profile: data });

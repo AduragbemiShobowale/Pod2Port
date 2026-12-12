@@ -22,11 +22,13 @@
   <header class="nav">
     <a href="/" class="nav-logo" aria-label="Pod2Port home"><img src="/brand/pod2port-nav-white.svg" alt="Pod2Port" /></a>
     <nav class="nav-links" aria-label="Sections">
-      <a href="#pod">The pod</a>
-      <a href="#grade">Grading</a>
-      <a href="#port">To the port</a>
-      <a href="#model">How we earn</a>
+      <a href="#pod">How it works</a>
+      <a href="#about">About</a>
+      <a href="#services">Services</a>
+      <a href="#quality">Quality</a>
       <a href="#season">Seasons</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
     </nav>
     <a class="btn btn-gold btn-sm" href="/app/">Lot Register</a>
   </header>
@@ -139,10 +141,99 @@
       </div>
     </section>
 
-    <!-- 8 · Season -->
+    <!-- 7 · Services -->
+    <section class="chapter wide" id="services">
+      <div class="copy">
+        <p class="eyebrow center"><b>07</b> Our services</p>
+        <h2 class="center">Four jobs, done in one place</h2>
+        <p class="lead center">Everything between the farm gate and the buyer’s warehouse, for a fee per graded tonne.</p>
+        <div class="svc">
+          <article class="svc-card">
+            <span class="svc-ic"><img src="/brand/pod2port-icon-pod-terracotta.svg" alt="" /></span>
+            <h3>Aggregation</h3>
+            <p>We bring the sacks of hundreds of smallholders together at one hub in Akure. Field officers register each farmer and map their plot before any cocoa is accepted.</p>
+            <ul><li>Farmer and group registration</li><li>Weighing and a lot code for every delivery</li><li>Storage until a container is ready</li></ul>
+          </article>
+          <article class="svc-card">
+            <span class="svc-ic">I·II</span>
+            <h3>Grading</h3>
+            <p>Every lot is sampled, moisture-tested and cut-tested blind, then graded to the national standard (NEPC Table 1.11). The grade decides the price, so nobody argues about it.</p>
+            <ul><li>Moisture check, hold above 7.5%</li><li>Blind cut test, graded automatically</li><li>The farmer sees their grade on their phone</li></ul>
+          </article>
+          <article class="svc-card">
+            <span class="svc-ic">20′</span>
+            <h3>Logistics</h3>
+            <p>Lots of the same grade are packed into 20-foot containers of 200 bags (12.5 t), inspected, sealed and trucked to the port, a factory or a warehouse.</p>
+            <ul><li>Container building and sealing</li><li>FPIS and NAQS inspection for exports</li><li>Registered drivers, waybills and delivery codes</li></ul>
+          </article>
+          <article class="svc-card">
+            <span class="svc-ic"><img src="/brand/pod2port-icon-map-green.svg" alt="" /></span>
+            <h3>Traceability</h3>
+            <p>Every bag links back to the farmers and mapped plots it came from. Buyers download plot data for deforestation-free sourcing rules (EUDR) without chasing anyone.</p>
+            <ul><li>Lot → farmer → plot, for every container</li><li>Downloadable plot data</li><li>A full log of who did what and when</li></ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 · For exporters / farmers -->
+    <section class="chapter wide" id="for">
+      <div class="copy">
+        <p class="eyebrow center"><b>08</b> Who it is for</p>
+        <h2 class="center">Good for the buyer. <em>Fair</em> to the farmer.</h2>
+        <div class="for">
+          <article class="for-card" id="exporters">
+            <p class="for-tag">For exporters, processors and buying agents</p>
+            <h3>Stop running your own buying stations</h3>
+            <p>Aggregating cocoa yourself means buying centres, scales, graders, cash in the bush and a paper trail that falls apart at the port. We do that work; you buy only graded cocoa you can trace.</p>
+            <ul class="ticks">
+              <li><b>Pay only for graded tonnes.</b> No fixed costs for stores, staff or trucks.</li>
+              <li><b>Know what you are buying.</b> Every lot is graded blind to the national standard before it is yours.</li>
+              <li><b>Compliance ready.</b> Plot data for every bag, ready for EUDR due diligence.</li>
+              <li><b>See it live.</b> Orders, containers, drivers and delivery codes in one dashboard.</li>
+              <li><b>Delivery you can prove.</b> Only your code, and the name of the person who received it, closes a trip.</li>
+            </ul>
+            <a class="btn btn-gold" href="/app/">Request a buyer account</a>
+          </article>
+          <article class="for-card light" id="farmers">
+            <p class="for-tag">For farmers and farmer groups</p>
+            <h3>Your cocoa, your grade, your money</h3>
+            <p>Bring your dried beans to the hub. You see the weight, the grade and what you are owed on your phone, and the buyer pays you straight into your own bank account.</p>
+            <ul class="ticks">
+              <li><b>Paid within 48 hours</b> of grading, at the buyer’s agreed price. No middleman takes a cut.</li>
+              <li><b>A fair grade.</b> The grader never sees your name, only a sample code.</li>
+              <li><b>Nothing to pay us.</b> The hub’s fee is paid by the buyer, not by you.</li>
+              <li><b>Simple to use.</b> Sign in with your phone number and a 4-digit PIN.</li>
+              <li><b>Protected.</b> A container cannot leave the hub while any of its farmers is still waiting to be paid.</li>
+            </ul>
+            <a class="btn btn-dark" href="#contact">Ask how to join</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9 · Quality -->
+    <section class="chapter wide" id="quality">
+      <div class="copy">
+        <p class="eyebrow center"><b>09</b> Quality assurance</p>
+        <h2 class="center">Checked at every step, written down every time</h2>
+        <p class="lead center">Quality is not a promise on a brochure. Each check below is a step the Lot Register will not let anyone skip, and each one is logged with a name and a time.</p>
+        <ol class="qa">
+          <li><span>1</span><div><h3>Known origin</h3><p>A farmer must be registered, with consent, and their plot mapped before the hub will receive their cocoa.</p></div></li>
+          <li><span>2</span><div><h3>Weighed and coded</h3><p>Each delivery is weighed and given a lot code and a separate sample code. Bags never lose their lot.</p></div></li>
+          <li><span>3</span><div><h3>Moisture first</h3><p>Beans above 7.5% moisture are put on hold to be re-dried. Wet cocoa goes mouldy in a container.</p></div></li>
+          <li><span>4</span><div><h3>Blind cut test</h3><p>The grader cuts the sample and records mouldy, slaty and defective beans, seeing only the sample code. The system works out the grade.</p></div></li>
+          <li><span>5</span><div><h3>One grade per container</h3><p>Only lots of the same grade, for the same buyer, go in a container. Exactly 200 bags, or it will not seal.</p></div></li>
+          <li><span>6</span><div><h3>Government inspection</h3><p>Export containers are inspected by FPIS (quality) and NAQS (phytosanitary). Certificate numbers are recorded before sealing.</p></div></li>
+          <li><span>7</span><div><h3>Sealed and signed for</h3><p>A numbered seal, a waybill, a registered driver, and a delivery code that only the buyer holds.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 10 · Season -->
     <section class="chapter wide" id="season">
       <div class="copy">
-        <p class="eyebrow center"><b>07</b> When is cocoa in season?</p>
+        <p class="eyebrow center"><b>10</b> When is cocoa in season?</p>
         <h2 class="center">The cocoa calendar</h2>
         <p class="lead center">Nigerian cocoa comes in two harvests a year. Know which one you are in before you plant, dry, order or book a truck.</p>
         <div class="season-panel" data-season>
@@ -165,7 +256,88 @@
       </div>
     </section>
 
-    <!-- 9 · Who -->
+    <!-- 11 · About -->
+    <section class="chapter wide" id="about">
+      <div class="copy">
+        <p class="eyebrow center"><b>11</b> About Pod2Port</p>
+        <h2 class="center">A cocoa hub that <em>never owns the beans</em></h2>
+        <div class="about">
+          <div class="about-main">
+            <p class="lead">Pod2Port is a fee-based cocoa aggregation and export-logistics hub in Akure, Ondo State, at the centre of Nigeria’s cocoa belt.</p>
+            <p>Cocoa in Nigeria passes through many hands between the farm and the port. Each hand takes a margin, quality is argued over, and buyers cannot say which farm their beans came from. We started Pod2Port to fix the middle of that chain, not to become another middleman in it.</p>
+            <p>So we never buy or sell cocoa. The buyer pays the farmer directly, at the buyer’s price. We earn a fee for receiving, grading, tracing and shipping the beans, which means we gain nothing by marking a grade down or delaying a payment.</p>
+          </div>
+          <div class="about-side">
+            <div><h3>Our mission</h3><p>Make every Nigerian cocoa bean traceable to its farm, fairly graded, and paid for on time.</p></div>
+            <div><h3>What we stand by</h3>
+              <ul class="ticks"><li><b>Neutral.</b> No stake in the price.</li><li><b>Transparent.</b> Farmers and buyers see the same grade.</li><li><b>Accountable.</b> Every action is logged and cannot be edited.</li></ul>
+            </div>
+            <div><h3>Where we are</h3><p>Akure, Ondo State, Nigeria. Serving farmer groups across Ondo and the neighbouring cocoa states.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12 · FAQ -->
+    <section class="chapter wide" id="faq">
+      <div class="copy">
+        <p class="eyebrow center"><b>12</b> Questions</p>
+        <h2 class="center">Frequently asked questions</h2>
+        <div class="faq">
+          <details><summary>Does Pod2Port buy cocoa?</summary><p>No. We never own the beans. The exporter, processor or buying agent buys from the farmer and pays them directly. We charge the buyer a fee per graded tonne for the work we do in between.</p></details>
+          <details><summary>How much does it cost a farmer?</summary><p>Nothing. The hub’s fee is paid by the buyer. Farmers are paid the buyer’s agreed price for their grade, straight into their own bank account.</p></details>
+          <details><summary>How quickly are farmers paid?</summary><p>Buyers agree to pay within 48 hours of grading. If a farmer is still unpaid 72 hours after grading, the system blocks that buyer’s containers from being sealed until the farmer is paid.</p></details>
+          <details><summary>What if my beans are too wet or graded low?</summary><p>Beans above 7.5% moisture are put on hold so you can re-dry them and bring them back. Grades follow the national standard (Grade I, Grade II, Sub-grade) from a blind cut test, and you see the result and the reasons in the app.</p></details>
+          <details><summary>How does a farmer or farmer group join?</summary><p>A Pod2Port field officer visits, registers each farmer with their consent, and maps their plot. The farmer then gets a phone number login and a 4-digit PIN. Use the contact form below to ask for a visit.</p></details>
+          <details><summary>Who can buy through Pod2Port?</summary><p>Licensed exporters, local processors and licensed buying agents. Companies request an account and are approved by the hub before they can order. Each farmer group sells to one buyer per season.</p></details>
+          <details><summary>How do I order cocoa?</summary><p>In the Lot Register, place an order for a grade and a number of 20-foot containers (200 bags, 12.5 tonnes each) with a delivery place and date. The hub accepts it and fills containers from your farmer groups’ graded lots.</p></details>
+          <details><summary>Which certificates do containers get?</summary><p>Export containers are inspected at the hub by FPIS (quality) and NAQS (phytosanitary), and both certificate numbers are recorded before sealing. Containers for local processors and buying agents stay in Nigeria and do not need them.</p></details>
+          <details><summary>Can I get plot data for EUDR compliance?</summary><p>Yes. Every bag links to the farmers and mapped plots it came from, and buyers can download the plot data for their containers from the Traceability page.</p></details>
+          <details><summary>How do you stop a container going missing or being delivered to the wrong place?</summary><p>Each container has a numbered seal, a waybill and a registered driver. On arrival the driver must enter a 6-digit code that only the buyer has, plus the name and position of the person receiving it. Five wrong codes lock the trip.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 13 · Contact -->
+    <section class="chapter wide" id="contact">
+      <div class="copy">
+        <p class="eyebrow center"><b>13</b> Contact &amp; partnership</p>
+        <h2 class="center">Let’s talk cocoa</h2>
+        <div class="contact">
+          <div class="contact-side">
+            <p class="lead">Buying for export or for your factory? Running a farmer group? Interested in a partnership? Send us a message and the hub team will come back to you.</p>
+            <ul class="contact-list">
+              <li><b>Exporters, processors, agents</b><span>Season contracts, rates and how ordering works</span></li>
+              <li><b>Farmer groups</b><span>Field officer visits and registration</span></li>
+              <li><b>Partners</b><span>Finance, logistics, certification and research</span></li>
+            </ul>
+            <p class="muted small">Hub: Akure, Ondo State, Nigeria</p>
+          </div>
+          <form class="contact-form" id="contact-form" novalidate>
+            <div class="cf-row">
+              <label>Your name<input name="name" autocomplete="name" required maxlength="120" /></label>
+              <label>Company or group<input name="company" autocomplete="organization" maxlength="160" /></label>
+            </div>
+            <div class="cf-row">
+              <label>Email<input name="email" type="email" autocomplete="email" required maxlength="200" /></label>
+              <label>Phone (optional)<input name="phone" type="tel" autocomplete="tel" maxlength="30" /></label>
+            </div>
+            <label>I am a
+              <select name="kind">
+                <option value="exporter">Exporter</option><option value="processor">Processor</option><option value="trader">Licensed buying agent</option>
+                <option value="farmer">Farmer or farmer group</option><option value="partner">Possible partner</option><option value="other">Something else</option>
+              </select>
+            </label>
+            <label>Message<textarea name="message" rows="5" required maxlength="3000" placeholder="Tell us what you need, volumes and timing if you know them."></textarea></label>
+            <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <button class="btn btn-gold" type="submit">Send message</button>
+            <p class="cf-msg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14 · Who -->
     <section class="chapter wide" id="who">
       <div class="copy">
         <h2 class="center">One register. Everyone sees their part.</h2>
