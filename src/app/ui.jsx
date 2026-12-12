@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { STATUS_WORDS, gradeTone } from './lib.js';
 
@@ -31,6 +32,10 @@ const P = {
   seal: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14L7 22l5-3 5 3-1.5-8',
   phone: 'M7 3h10v18H7zM11 18h2',
   mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
+  cart: 'M3 4h2l2.4 11h10.2l2-8H6.2M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM17 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+  doc: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
+  steer: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM3.5 10.5l6.5 1M20.5 10.5l-6.5 1M12 14v7',
+  ban: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8',
 };
 export function Icon({ name, size = 20, stroke = 1.8, className = '' }) {
   return (
@@ -102,7 +107,7 @@ export function Action({ to, icon, title, text, badge, tone = '' }) {
 export function Chip({ status, children, tone }) {
   const t = tone || {
     received: 'warn', graded: 'ok', hold: 'hold', rejected: 'bad', allocated: 'info', shipped: 'done',
-    building: 'warn', sealed: 'info', dispatched: 'done', due: 'warn', paid: 'info', confirmed: 'ok', disputed: 'bad',
+    building: 'warn', sealed: 'info', dispatched: 'info', delivered: 'ok', requested: 'warn', accepted: 'info', declined: 'bad', cancelled: 'muted', due: 'warn', paid: 'info', confirmed: 'ok', disputed: 'bad',
     pending: 'warn', active: 'ok', suspended: 'bad', approved: 'ok', clear: 'ok', flagged: 'bad',
   }[status] || 'muted';
   return <span className={'chip ' + t}>{children || STATUS_WORDS[status] || status}</span>;
@@ -137,13 +142,15 @@ export function Sheet({ open, onClose, title, children, wide, center }) {
     return () => { removeEventListener('keydown', k); document.body.style.overflow = ''; };
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // rendered on <body> so no parent (e.g. the sticky sidebar) can trap it under the page
+  return createPortal(
     <div className={'sheet-wrap' + (center ? ' center' : '')} onClick={onClose}>
       <div className={'sheet' + (wide ? ' wide' : '') + (center ? ' center' : '')} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head"><h2>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="Close"><Icon name="x" /></button></div>
         <div className="sheet-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

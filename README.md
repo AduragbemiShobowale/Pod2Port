@@ -38,17 +38,20 @@ The sign-in page has one-click buttons for each of these.
 | Field officer | officer@demo.pod2port.app | pod2port-demo |
 | Exporter (Ridgeway Cocoa) | client@demo.pod2port.app | pod2port-demo |
 | Farmer (Bisi Akinola) | phone 0803 000 0001 | PIN 1234 |
+| Driver (Musa Danjuma, free) | phone 0803 999 0001 | PIN 2468 |
+| Driver (Chidi Okafor, on a trip) | phone 0803 999 0002 | PIN 1357 |
 
 ## Who sees what
 
 | Role | Menu |
 |---|---|
-| Director | Overview · Approvals · Lots · Containers · Activity |
-| Hub manager | Home · Receive · Grade · Containers · Farmers |
+| Director | Overview · Exporters · Orders · Lots · Containers · Activity (plus Farmers, Drivers, Traceability from Home) |
+| Hub manager | Home · Receive · Grade · Orders · Containers · Farmers (plus Drivers, Lots, Exporters from Home) |
 | Grader | Home · Grade (sample codes only; no farmer names, payments or receiving) |
 | Field officer | Home · Farmers (only the farmers they registered) |
-| Exporter | Home · Pay farmers · My lots · Containers · Traceability |
+| Exporter | Home · Orders · Pay farmers · My lots · Containers · Traceability |
 | Farmer | Home · My money · Bank account |
+| Driver | My trips (current trip, delivery code entry, finished trips) |
 
 ## Rules the database enforces
 
@@ -63,10 +66,14 @@ Each role can only open its own screens; any other address sends you back to you
   - Grade I: mouldy, slaty and defective each 3% or less.
   - Grade II: slaty 8% or less. Above that, Sub-grade.
 - **Farmers paid in 48 hours.** Grading creates a payment for each farmer at the exporter's price, due in 48 hours. The exporter records the transfer, and the farmer confirms it or disputes it.
-- **Containers.** Same exporter, same grade, exactly 200 bags of 62.5 kg. A container is only sealed once FPIS and NAQS checks are recorded. It cannot be sealed while any of that exporter's farmers has waited more than 72 hours to be paid.
+- **Orders.** An approved exporter orders by grade, number of containers (200 bags each), delivery place and date (at least 3 days ahead). The hub manager or director accepts the order, which opens that many containers for the exporter, or declines it with a reason the exporter sees. An order is marked delivered when all its containers are delivered.
+- **Containers.** Same exporter, same grade, exactly 200 bags of 62.5 kg. FPIS and NAQS issue the certificates; the hub manager records the certificate number, inspector and date (no future dates). A container is only sealed once both are recorded. It cannot be sealed while any of that exporter's farmers has waited more than 72 hours to be paid.
+- **Dispatch and delivery.** The hub manager dispatches a sealed container to an active driver who has a PIN and is not on another trip. The system issues a waybill number (WB-…) and a secret 6-digit delivery code. Only the exporter can read the code. At the gate, the exporter checks the seal and gives the driver the code; the driver enters it to finish the trip. Five wrong codes lock the trip until the hub manager issues a new code. If the driver's phone fails, the exporter can confirm the delivery themselves.
+- **Suspensions (always with a reason, always logged).** The hub manager or director suspends and restores farmers and drivers. Only the director suspends and restores exporters. A suspended farmer cannot deliver cocoa but is still paid for cocoa already delivered. A suspended driver cannot be given a trip. A suspended exporter cannot order and cannot have cocoa received for them.
 
 ## Known limits (prototype)
 
 - Phone + PIN sign-in uses a 4-digit PIN. That is easy for farmers, but weak against guessing. It relies on Supabase Auth rate limits. Before real use, add lockout after failed attempts, or OTP.
 - Demo passwords are public. Rotate or delete the demo users before using this with real data.
-- Not built yet: the driver role, loading and offloading codes, and invoices. The director overview shows an estimated fee.
+- Not built yet: invoices (the director overview shows an estimated fee), live truck location, and uploading photos of the paper FPIS/NAQS certificates.
+- Orders are filled only from cocoa delivered by the exporter's own farmer groups. The hub shows how much graded cocoa is free for that exporter, but it does not stop the manager accepting more than can be supplied.

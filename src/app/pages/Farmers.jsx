@@ -13,7 +13,7 @@ export default function Farmers() {
   const canRegister = ['field_officer', 'hub_manager'].includes(profile.role);
   const [adding, setAdding] = useState(canRegister && params.get('new') === '1');
   const [openId, setOpenId] = useState(null);
-  const list = useData(() => q(supabase.from('farmers').select('id, full_name, phone, status, consent, user_id, registered_by, bank_name, account_no, created_at, farmer_groups(name), plots(id, hectares, lat, lng, forest_check, boundary)').order('created_at', { ascending: false })), []);
+  const list = useData(() => q(supabase.from('farmers').select('id, full_name, phone, status, status_reason, status_at, consent, user_id, registered_by, bank_name, account_no, created_at, farmer_groups(name), plots(id, hectares, lat, lng, forest_check, boundary)').order('created_at', { ascending: false })), []);
   useEffect(() => { if (canRegister && params.get('new') === '1') setAdding(true); }, [params, canRegister]);
   const open = list.data?.find((f) => f.id === openId);
 
@@ -173,6 +173,13 @@ function FarmerDetail({ f, me, reload, toast }) {
             {plot?.forest_check === 'clear' ? 'Activate farmer' : 'Clear the plot first, then activate'}
           </Btn>
       )}
+      {['hub_manager', 'director'].includes(me.role) && f.status !== 'pending' && (
+        <SuspendBox who={f.full_name} status={f.status} reason={f.status_reason} since={f.status_at}
+          onSet={(suspend, reason) => rpc('set_farmer_status', { p_farmer: f.id, p_suspend: suspend, p_reason: reason })}
+          note="A suspended farmer cannot deliver cocoa. They can still sign in and must still be paid for cocoa already delivered."
+          reload={reload} toast={toast} />
+      )}
+      {me.role === 'field_officer' && f.status === 'suspended' && <p className="alert bad slim">Suspended: {f.status_reason}. Only the hub manager or director can restore this farmer.</p>}
       {f.status === 'active' && !f.user_id && ['field_officer', 'hub_manager'].includes(me.role) && (
         <div className="card soft">
           <h3>Give {f.full_name.split(' ')[0]} a PIN</h3>
@@ -184,5 +191,43 @@ function FarmerDetail({ f, me, reload, toast }) {
         </div>
       )}
     </div>
+  );
+}
+
+/* suspend / restore with a reason; shared by farmers and drivers */
+export function SuspendBox({ who, status, reason, since, onSet, note, reload, toast }) {
+  const [open, setOpen] = useState(false);
+  const [why, setWhy] = useState('');
+  const [busy, setBusy] = useState(false);
+  const first = (who || '').split(' ')[0];
+  async function go(suspend) {
+    setBusy(true);
+    try { await onSet(suspend, why); toast(suspend ? `${first} is suspended` : `${first} is restored`); setOpen(false); setWhy(''); await reload(); }
+    catch (e) { toast(e.message, 'bad'); }
+    setBusy(false);
+  }
+  if (status === 'suspended') {
+    return (
+      <div className="card soft">
+        <h3>Suspended</h3>
+        <p className="small">{reason || 'No reason recorded'}{since ? ` · since ${when(since)}` : ''}</p>
+        <div className="btn-row"><Btn icon="check" busy={busy} onClick={() => go(false)}>Restore {first}</Btn></div>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="btn-row"><Btn kind="ghost" icon="ban" onClick={() => setOpen(true)}>Suspend {first}</Btn></div>
+      <Sheet open={open} onClose={() => setOpen(false)} title={`Suspend ${who}?`} center>
+        <div className="stack">
+          <p className="muted small">{note}</p>
+          <Field label="Reason" hint="Saved in the activity log."><textarea rows={3} value={why} onChange={(e) => setWhy(e.target.value)} autoFocus /></Field>
+          <div className="btn-row end">
+            <Btn kind="ghost" onClick={() => setOpen(false)}>Keep active</Btn>
+            <Btn kind="danger" icon="ban" busy={busy} disabled={!why.trim()} onClick={() => go(true)}>Suspend</Btn>
+          </div>
+        </div>
+      </Sheet>
+    </>
   );
 }

@@ -16,26 +16,29 @@ import Activity from './pages/Activity.jsx';
 import Payments from './pages/Payments.jsx';
 import Trace from './pages/Trace.jsx';
 import Payout from './pages/Payout.jsx';
+import Orders from './pages/Orders.jsx';
+import Drivers from './pages/Drivers.jsx';
 import './app.css';
 
 /* navigation per role — kept short on purpose */
 const NAV = {
-  director: [['/', 'Overview', 'home'], ['/approvals', 'Approvals', 'shield'], ['/lots', 'Lots', 'sack'], ['/containers', 'Containers', 'box'], ['/activity', 'Activity', 'activity']],
-  hub_manager: [['/', 'Home', 'home'], ['/receive', 'Receive', 'truck'], ['/grade', 'Grade', 'flask'], ['/containers', 'Containers', 'box'], ['/farmers', 'Farmers', 'users']],
+  director: [['/', 'Overview', 'home'], ['/approvals', 'Exporters', 'shield'], ['/orders', 'Orders', 'cart'], ['/lots', 'Lots', 'sack'], ['/containers', 'Containers', 'box'], ['/activity', 'Activity', 'activity']],
+  hub_manager: [['/', 'Home', 'home'], ['/receive', 'Receive', 'truck'], ['/grade', 'Grade', 'flask'], ['/orders', 'Orders', 'cart'], ['/containers', 'Containers', 'box'], ['/farmers', 'Farmers', 'users']],
   grader: [['/', 'Home', 'home'], ['/grade', 'Grade', 'flask']],
   field_officer: [['/', 'Home', 'home'], ['/farmers', 'Farmers', 'users']],
-  client: [['/', 'Home', 'home'], ['/payments', 'Pay farmers', 'money'], ['/lots', 'My lots', 'sack'], ['/containers', 'Containers', 'box'], ['/trace', 'Traceability', 'map']],
+  client: [['/', 'Home', 'home'], ['/orders', 'Orders', 'cart'], ['/payments', 'Pay farmers', 'money'], ['/lots', 'My lots', 'sack'], ['/containers', 'Containers', 'box'], ['/trace', 'Traceability', 'map']],
   farmer: [['/', 'Home', 'home'], ['/payments', 'My money', 'money'], ['/payout', 'Bank account', 'bank']],
+  driver: [['/', 'My trips', 'truck']],
 };
 
 /* every screen a role may open: its menu, plus screens linked from its home page. Anything else sends you home. */
 const EXTRA = {
-  director: ['/farmers', '/trace'],
-  hub_manager: ['/lots', '/approvals'],
+  director: ['/farmers', '/trace', '/drivers'],
+  hub_manager: ['/lots', '/approvals', '/drivers'],
 };
 const PAGES = {
   '/receive': Receive, '/grade': Grade, '/lots': Lots, '/containers': Containers, '/farmers': Farmers,
-  '/approvals': Approvals, '/activity': Activity, '/payments': Payments, '/trace': Trace, '/payout': Payout,
+  '/approvals': Approvals, '/orders': Orders, '/drivers': Drivers, '/activity': Activity, '/payments': Payments, '/trace': Trace, '/payout': Payout,
 };
 const allowedFor = (role) => [...(NAV[role] || []).map(([to]) => to), ...(EXTRA[role] || [])];
 
@@ -98,7 +101,7 @@ function Shell() {
   const nav = NAV[profile.role] || [];
   const initials = (profile.full_name || '?').split(' ').map((w) => w[0]).slice(0, 2).join('');
   return (
-    <div className="shell">
+    <div className={'shell' + (nav.length > 1 ? '' : ' no-tabs')}>
       <aside className="side">
         <a href="/" className="side-logo" title="Pod2Port website"><img src="/brand/pod2port-nav-white.svg" alt="Pod2Port" /></a>
         <nav>
@@ -128,13 +131,13 @@ function Shell() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <nav className="tabs" aria-label="Main">
+      {nav.length > 1 && <nav className="tabs" aria-label="Main">
         {nav.map(([to, label, icon]) => (
           <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => 'tab' + (isActive ? ' on' : '')}>
             <Icon name={icon} size={22} /><span>{label}</span>
           </NavLink>
         ))}
-      </nav>
+      </nav>}
     </div>
   );
 }

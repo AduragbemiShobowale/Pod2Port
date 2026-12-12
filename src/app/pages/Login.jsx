@@ -10,6 +10,7 @@ const DEMO = [
   { label: 'Field officer', who: 'Segun Alabi', email: 'officer@demo.pod2port.app', icon: 'users' },
   { label: 'Exporter', who: 'Amaka Eze · Ridgeway', email: 'client@demo.pod2port.app', icon: 'box' },
   { label: 'Farmer', who: 'Bisi Akinola', phone: '08030000001', pin: '1234', icon: 'sack' },
+  { label: 'Driver', who: 'Musa Danjuma', phone: '08039990001', pin: '2468', icon: 'truck' },
 ];
 
 export default function Login() {
@@ -90,7 +91,7 @@ export default function Login() {
 
           {mode === 'phone' && (
             <form onSubmit={phoneSubmit} className="stack">
-              <p className="muted small">For farmers. Your field agent gave you your PIN.</p>
+              <p className="muted small">For farmers and truck drivers. The hub gave you your PIN.</p>
               <Field label="Phone number"><input inputMode="tel" autoComplete="tel" placeholder="0803 000 0001" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
               <Field label="4-digit PIN"><input className="pin" inputMode="numeric" type="password" maxLength={4} placeholder="••••" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} /></Field>
               <Btn busy={busy === 'phone'} className="block big">Sign in</Btn>

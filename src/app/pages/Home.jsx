@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { q, rpc, supabase, useData, greeting, naira, kg, tonnes, ago, dueLabel, when } from '../lib.js';
-import { Action, Card, Chip, ErrorBox, GradeChip, Loading, Stat, Btn, Icon, useToast } from '../ui.jsx';
+import { Action, Card, Chip, Empty, ErrorBox, GradeChip, Loading, Stat, Btn, Icon, useToast } from '../ui.jsx';
 
 export default function Home() {
   const { profile } = useAuth();
@@ -11,9 +11,9 @@ export default function Home() {
     <div className="page">
       <div className="hello">
         <p className="eyebrow">{greeting()}, {first}</p>
-        <h1>{profile.role === 'farmer' ? 'Your cocoa' : 'What do you want to do?'}</h1>
+        <h1>{profile.role === 'farmer' ? 'Your cocoa' : profile.role === 'driver' ? 'Your trips' : 'What do you want to do?'}</h1>
       </div>
-      {profile.role === 'farmer' ? <FarmerHome /> : profile.role === 'field_officer' ? <OfficerHome /> : profile.role === 'client' ? <ClientHome /> : <StaffHome role={profile.role} />}
+      {profile.role === 'farmer' ? <FarmerHome /> : profile.role === 'driver' ? <DriverHome /> : profile.role === 'field_officer' ? <OfficerHome /> : profile.role === 'client' ? <ClientHome /> : <StaffHome role={profile.role} />}
     </div>
   );
 }
@@ -25,17 +25,21 @@ function StaffHome({ role }) {
   const v = o.data || {};
   const actions = {
     director: [
-      ['/approvals', 'shield', 'Approve exporters', 'Companies waiting to work with the hub', v.pending_clients],
+      ['/approvals', 'shield', 'Exporters', 'Approve, suspend or restore companies', v.pending_clients],
+      ['/orders', 'cart', 'Orders', 'What exporters have asked for', v.orders_waiting],
       ['/lots', 'sack', 'See all lots', 'Every delivery and its grade'],
       ['/containers', 'box', 'Containers', 'What is being filled and what has shipped'],
       ['/activity', 'activity', 'What happened today', 'Every action, who did it and when'],
       ['/farmers', 'users', 'Farmers', 'Everyone registered, their plots and status', v.pending_farmers],
       ['/trace', 'map', 'Traceability', 'Every lot back to its farmers and plots'],
+      ['/drivers', 'steer', 'Drivers', 'Who drives containers and their trips'],
     ],
     hub_manager: [
       ['/receive', 'truck', 'Receive cocoa', 'Weigh a delivery and give it a lot code'],
       ['/grade', 'flask', 'Grade a sample', 'Enter the cut-test results', v.awaiting_grade],
-      ['/containers', 'box', 'Build a container', 'Fill, check, seal and dispatch'],
+      ['/orders', 'cart', 'Exporter orders', 'Accept or decline what exporters asked for', v.orders_waiting],
+      ['/containers', 'box', 'Build a container', 'Fill, certify, seal and dispatch'],
+      ['/drivers', 'steer', 'Drivers', 'Add drivers, give PINs, see trips'],
       ['/farmers', 'users', 'Farmers', 'Check plots and activate new farmers', v.pending_farmers],
       ['/approvals', 'shield', 'Approve exporters', 'New companies waiting', v.pending_clients],
       ['/lots', 'sack', 'All lots', 'Search every delivery'],
@@ -53,6 +57,7 @@ function StaffHome({ role }) {
           <Stat icon="flask" label="Waiting to be graded" value={o.loading ? '…' : v.awaiting_grade} tone={v.awaiting_grade ? 'warn' : ''} to="/grade" />
           <Stat icon="money" label="Farmer payments late" value={o.loading ? '…' : v.payments_late} tone={v.payments_late ? 'bad' : 'ok'} />
           <Stat icon="box" label="Containers being filled" value={o.loading ? '…' : v.containers_building} to="/containers" />
+          <Stat icon="truck" label="On the road" value={o.loading ? '…' : v.in_transit} to="/containers" />
           {role === 'director' && <Stat icon="bank" label="Hub fees earned (est.)" value={o.loading ? '…' : naira(v.fees_ngn)} tone="gold" />}
         </div>
       )}
@@ -149,10 +154,14 @@ function ClientHome() {
         <Stat icon="money" label="Farmers to pay" value={o.loading ? '…' : v.payments_due} tone={v.payments_due ? 'warn' : 'ok'} to="/payments" />
         <Stat icon="alert" label="Late (blocks dispatch)" value={o.loading ? '…' : v.payments_late} tone={v.payments_late ? 'bad' : 'ok'} to="/payments" />
         <Stat icon="sack" label="Graded cocoa" value={o.loading ? '…' : tonnes(v.graded_t)} />
-        <Stat icon="box" label="Containers being filled" value={o.loading ? '…' : v.containers_building} to="/containers" />
+        <Stat icon="truck" label="On the road to you" value={o.loading ? '…' : v.in_transit} tone={v.in_transit ? 'gold' : ''} to="/containers" />
       </div>
+      {v.in_transit > 0 && (
+        <Link to="/containers" className="alert warn link-alert"><Icon name="truck" /><div><b>{v.in_transit} container{v.in_transit > 1 ? 's are' : ' is'} on the way to you</b><span>Open it to see the driver, the truck and your delivery code.</span></div></Link>
+      )}
       <div className="actions">
-        <Action to="/payments" icon="money" title="Pay farmers" text="Pay within 48 hours of grading" badge={v.payments_due || null} tone="gold" />
+        <Action to="/orders" icon="cart" title="Order cocoa" text="Ask the hub for containers by grade and date" badge={v.orders_open || null} tone="gold" />
+        <Action to="/payments" icon="money" title="Pay farmers" text="Pay within 48 hours of grading" badge={v.payments_due || null} />
         <Action to="/lots" icon="sack" title="My lots" text="Each delivery, its grade and its farmers" />
         <Action to="/containers" icon="box" title="My containers" text="Filling, sealed and on the way" />
         <Action to="/trace" icon="map" title="Traceability" text="Plot locations, ready to download" />
@@ -182,7 +191,7 @@ function FarmerHome() {
   const { profile } = useAuth();
   const toast = useToast();
   const [busy, setBusy] = useState(null);
-  const me = useData(() => q(supabase.from('farmers').select('full_name, bank_name, account_no, account_name, status, farmer_groups(name, clients(name))').eq('id', profile.farmer_id).single()), []);
+  const me = useData(() => q(supabase.from('farmers').select('full_name, bank_name, account_no, account_name, status, status_reason, farmer_groups(name, clients(name))').eq('id', profile.farmer_id).single()), []);
   const lots = useData(() => q(supabase.from('lot_farmers').select('kg, lots(id, code, status, grade, received_at, grades(grade, reason, moisture))').eq('farmer_id', profile.farmer_id)), []);
   const pays = useData(() => q(supabase.from('farmer_payments').select('id, lot_id, amount, kg, due_at, status, transfer_ref, paid_at, clients(name)').eq('farmer_id', profile.farmer_id)), []);
 
@@ -216,6 +225,9 @@ function FarmerHome() {
           </div>
         </div>
       ))}
+      {me.data.status === 'suspended' && (
+        <div className="alert bad"><Icon name="ban" /><div><b>Your account is suspended</b><span>The hub cannot take new cocoa from you for now{me.data.status_reason ? `: ${me.data.status_reason}` : ''}. You will still be paid for cocoa already delivered. Talk to the hub manager.</span></div></div>
+      )}
       {!me.data.account_no && (
         <Link to="/payout" className="alert warn link-alert"><Icon name="bank" /><div><b>Add your bank account</b><span>Exporters pay you straight into it. Tap here to add it.</span></div></Link>
       )}
@@ -248,6 +260,68 @@ function FarmerHome() {
         <Action to="/payments" icon="money" title="My money" text="Every payment and its status" />
         <Action to="/payout" icon="bank" title="My bank account" text={me.data.account_no ? `${me.data.bank_name} ····${me.data.account_no.slice(-4)}` : 'Not added yet'} />
       </div>
+    </>
+  );
+}
+
+/* ---------- truck driver ---------- */
+function DriverHome() {
+  const toast = useToast();
+  const trips = useData(() => rpc('my_trips'), []);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  if (trips.loading) return <Loading />;
+  if (trips.error) return <ErrorBox error={trips.error} retry={trips.reload} />;
+  const now = trips.data.find((t) => t.status === 'dispatched');
+  const past = trips.data.filter((t) => t.status === 'delivered');
+  async function deliver(e) {
+    e.preventDefault(); setBusy(true); setMsg(null);
+    try {
+      const r = await rpc('confirm_delivery', { p_container: now.id, p_code: code });
+      if (r.ok) { toast('Delivered. Thank you, safe journey back.'); setCode(''); }
+      else setMsg(r.message);
+      await trips.reload();
+    } catch (x) { setMsg(x.message); }
+    setBusy(false);
+  }
+  return (
+    <>
+      {now ? (
+        <Card className="trip-hero">
+          <div className="fh-top"><span className="muted small">Left the hub {when(now.dispatched_at)}</span><span className="chip info">On the road</span></div>
+          <div className="trip-dest"><Icon name="pin" size={26} /><div><small>Take it to</small><b>{now.destination}</b><span>{now.exporter}</span></div></div>
+          <div className="fh-grid">
+            <div><small>Waybill</small><b>{now.waybill}</b></div>
+            <div><small>Container</small><b>{now.code}</b></div>
+            <div><small>Seal number</small><b>{now.seal_no}</b></div>
+            <div><small>Load</small><b>{now.bags} bags · {now.grade}</b></div>
+            <div><small>Truck</small><b>{now.truck_plate}</b></div>
+          </div>
+          <form className="deliver" onSubmit={deliver}>
+            <label htmlFor="dcode"><b>At the gate</b><span>Ask {now.exporter}’s staff to check the seal, then ask them for the 6-digit delivery code.</span></label>
+            <div className="inline-form">
+              <input id="dcode" className="pin wide" inputMode="numeric" maxLength={6} placeholder="••••••" value={code} disabled={now.tries_left === 0} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+              <Btn icon="check" busy={busy} disabled={code.length !== 6 || now.tries_left === 0}>Delivered</Btn>
+            </div>
+            {msg && <p className="bad-text small">{msg}</p>}
+            {now.tries_left === 0 && !msg && <p className="bad-text small">Locked after 5 wrong codes. Call the hub manager.</p>}
+          </form>
+        </Card>
+      ) : <Card><Empty icon="truck" title="No trip right now" text="When the hub gives you a container, it will show here with where to take it." /></Card>}
+      <section className="section">
+        <div className="section-head"><h2>Finished trips</h2></div>
+        {past.length ? (
+          <div className="rows">
+            {past.map((t) => (
+              <div className="row" key={t.id}>
+                <span className="row-main"><b>{t.waybill} · {t.code}</b><small>{t.exporter} · {t.destination}</small></span>
+                <span className="row-side"><Chip status="delivered" /><small>{when(t.delivered_at)}</small></span>
+              </div>
+            ))}
+          </div>
+        ) : <p className="muted">None yet.</p>}
+      </section>
     </>
   );
 }

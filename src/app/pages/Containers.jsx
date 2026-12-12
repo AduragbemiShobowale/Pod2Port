@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { prettyPhone } from '../lib.js';
 import { useAuth } from '../auth.jsx';
 import { q, rpc, supabase, useData, kg, when } from '../lib.js';
 import { Btn, Card, Chip, Empty, ErrorBox, Field, GradeChip, Icon, Loading, Page, Progress, Sheet, useToast } from '../ui.jsx';
@@ -8,14 +9,15 @@ const FULL = 200;
 export default function Containers() {
   const { profile } = useAuth();
   const canEdit = profile.role === 'hub_manager';
+  const role = profile.role;
   const toast = useToast();
   const [openId, setOpenId] = useState(null);
   const [creating, setCreating] = useState(false);
-  const list = useData(() => q(supabase.from('containers').select('id, code, grade, status, fpis, naqs, seal_no, sealed_at, dispatched_at, created_at, clients(id, name), container_lots(lots(bags, net_kg))').order('created_at', { ascending: false })), []);
+  const list = useData(() => q(supabase.from('containers').select('id, code, grade, status, fpis, naqs, fpis_cert, fpis_inspector, fpis_date, naqs_cert, naqs_inspector, naqs_date, seal_no, sealed_at, dispatched_at, delivered_at, destination, waybill, code_attempts, created_at, clients(id, name), orders(code), container_lots(lots(bags, net_kg))').order('created_at', { ascending: false })), []);
   const open = list.data?.find((c) => c.id === openId);
 
   return (
-    <Page title="Containers" sub="A container is sealed at exactly 200 bags, after FPIS and NAQS checks, with every farmer paid."
+    <Page title="Containers" sub="A container is sealed at exactly 200 bags, after FPIS and NAQS certificates, with every farmer paid. Then a driver takes it to the exporter."
       actions={canEdit && <Btn icon="plus" onClick={() => setCreating(true)}>New container</Btn>}>
       {list.loading ? <Loading /> : list.error ? <ErrorBox error={list.error} retry={list.reload} /> : list.data.length === 0 ? <Empty icon="box" title="No containers yet" /> : (
         <div className="cont-grid">
@@ -24,13 +26,15 @@ export default function Containers() {
             return (
               <button key={c.id} className="cont-card" onClick={() => setOpenId(c.id)}>
                 <div className="cont-top"><b>{c.code}</b><Chip status={c.status} /></div>
-                <small className="muted">{c.clients?.name} · <GradeChip grade={c.grade} /></small>
+                <small className="muted">{c.clients?.name} · <GradeChip grade={c.grade} />{c.orders?.code ? ` · ${c.orders.code}` : ''}</small>
+                {c.destination && <small className="muted"><Icon name="pin" size={13} /> {c.destination}</small>}
                 <div className="cont-bags"><b>{bags}</b><span>/ {FULL} bags</span></div>
                 <Progress value={bags} max={FULL} tone={bags === FULL ? 'ok' : ''} />
                 <div className="checks">
                   <span className={c.fpis ? 'on' : ''}><Icon name={c.fpis ? 'check' : 'clock'} size={14} /> FPIS</span>
                   <span className={c.naqs ? 'on' : ''}><Icon name={c.naqs ? 'check' : 'clock'} size={14} /> NAQS</span>
                   {c.seal_no && <span className="on"><Icon name="seal" size={14} /> {c.seal_no}</span>}
+                  {c.waybill && <span className={c.status === 'delivered' ? 'on' : ''}><Icon name="truck" size={14} /> {c.waybill}</span>}
                 </div>
               </button>
             );
@@ -38,7 +42,7 @@ export default function Containers() {
         </div>
       )}
       <Sheet open={!!open} onClose={() => setOpenId(null)} title={open ? `Container ${open.code}` : ''} wide>
-        {open && <ContainerDetail c={open} canEdit={canEdit} onChange={list.reload} toast={toast} />}
+        {open && <ContainerDetail c={open} canEdit={canEdit} role={role} onChange={list.reload} toast={toast} />}
       </Sheet>
       <Sheet open={creating} onClose={() => setCreating(false)} title="New container">
         <NewContainer onDone={(id) => { setCreating(false); list.reload().then(() => setOpenId(id)); }} toast={toast} />
@@ -76,7 +80,7 @@ function NewContainer({ onDone, toast }) {
   );
 }
 
-function ContainerDetail({ c, canEdit, onChange, toast }) {
+function ContainerDetail({ c, canEdit, role, onChange, toast }) {
   const [busy, setBusy] = useState(null);
   const [seal, setSeal] = useState('');
   const d = useData(() => Promise.all([
@@ -84,7 +88,7 @@ function ContainerDetail({ c, canEdit, onChange, toast }) {
     canEdit && c.status === 'building'
       ? q(supabase.from('lots').select('id, code, bags, net_kg, farmer_groups(name)').eq('status', 'graded').eq('client_id', c.clients.id).eq('grade', c.grade).order('code'))
       : Promise.resolve([]),
-  ]), [c.id, c.status, c.fpis, c.naqs]);
+  ]), [c.id, c.status, c.fpis, c.naqs, c.code_attempts]);
 
   async function act(tag, fn, okMsg) {
     setBusy(tag);
@@ -99,10 +103,11 @@ function ContainerDetail({ c, canEdit, onChange, toast }) {
   const left = FULL - bags;
   const steps = [
     { done: bags === FULL, label: `Fill to ${FULL} bags`, detail: `${bags} of ${FULL}` },
-    { done: c.fpis, label: 'FPIS inspection recorded' },
-    { done: c.naqs, label: 'NAQS phytosanitary check recorded' },
+    { done: c.fpis, label: 'FPIS quality certificate', detail: c.fpis ? `${c.fpis_cert} · ${c.fpis_inspector} · ${c.fpis_date}` : 'Issued by the FPIS inspector' },
+    { done: c.naqs, label: 'NAQS phytosanitary certificate', detail: c.naqs ? `${c.naqs_cert} · ${c.naqs_inspector} · ${c.naqs_date}` : 'Issued by the NAQS inspector' },
     { done: c.status !== 'building', label: 'Sealed', detail: c.seal_no ? `Seal ${c.seal_no} · ${when(c.sealed_at)}` : '' },
-    { done: c.status === 'dispatched', label: 'Dispatched to port', detail: c.dispatched_at ? when(c.dispatched_at) : '' },
+    { done: ['dispatched', 'delivered'].includes(c.status), label: 'Left the hub with a driver', detail: c.dispatched_at ? `${c.waybill} · ${when(c.dispatched_at)}` : '' },
+    { done: c.status === 'delivered', label: `Delivered${c.destination ? ' to ' + c.destination : ''}`, detail: c.delivered_at ? when(c.delivered_at) : '' },
   ];
 
   return (
@@ -111,6 +116,8 @@ function ContainerDetail({ c, canEdit, onChange, toast }) {
         <div><small>Exporter</small><b>{c.clients?.name}</b></div>
         <div><small>Grade</small><b><GradeChip grade={c.grade} /></b></div>
         <div><small>Status</small><b><Chip status={c.status} /></b></div>
+        {c.orders?.code && <div><small>Order</small><b>{c.orders.code}</b></div>}
+        {c.destination && <div><small>Deliver to</small><b>{c.destination}</b></div>}
       </div>
       <ol className="checklist">
         {steps.map((s) => <li key={s.label} className={s.done ? 'done' : ''}><span>{s.done ? <Icon name="check" size={14} /> : ''}</span><div><b>{s.label}</b>{s.detail && <small>{s.detail}</small>}</div></li>)}
@@ -145,11 +152,10 @@ function ContainerDetail({ c, canEdit, onChange, toast }) {
           </div>
 
           <Card className="soft">
-            <h3>Checks</h3>
-            <div className="btn-row">
-              <Btn kind={c.fpis ? 'ok' : 'ghost'} icon={c.fpis ? 'check' : 'clock'} busy={busy === 'fpis'} onClick={() => act('fpis', () => rpc('set_container_checks', { p_container: c.id, p_fpis: !c.fpis, p_naqs: c.naqs }), 'FPIS updated')}>FPIS {c.fpis ? 'done' : 'not done'}</Btn>
-              <Btn kind={c.naqs ? 'ok' : 'ghost'} icon={c.naqs ? 'check' : 'clock'} busy={busy === 'naqs'} onClick={() => act('naqs', () => rpc('set_container_checks', { p_container: c.id, p_fpis: c.fpis, p_naqs: !c.naqs }), 'NAQS updated')}>NAQS {c.naqs ? 'done' : 'not done'}</Btn>
-            </div>
+            <h3>Inspection certificates</h3>
+            <p className="muted small">The FPIS and NAQS inspectors issue these at the hub. Copy the details from the paper certificate.</p>
+            <Inspection c={c} kind="fpis" label="FPIS quality" toast={toast} onChange={async () => { await onChange(); d.reload(); }} />
+            <Inspection c={c} kind="naqs" label="NAQS phytosanitary" toast={toast} onChange={async () => { await onChange(); d.reload(); }} />
             <h3>Seal</h3>
             <div className="inline-form">
               <input placeholder="Seal number, e.g. P2P-004418" value={seal} onChange={(e) => setSeal(e.target.value)} aria-label="Seal number" />
@@ -159,9 +165,128 @@ function ContainerDetail({ c, canEdit, onChange, toast }) {
           </Card>
         </>
       )}
-      {canEdit && c.status === 'sealed' && (
-        <Btn icon="truck" busy={busy === 'go'} className="block big" onClick={() => act('go', () => rpc('dispatch_container', { p_container: c.id }), 'Dispatched to port')}>Dispatch to port</Btn>
-      )}
+      {canEdit && c.status === 'sealed' && <Dispatch c={c} toast={toast} onChange={onChange} />}
+      {['dispatched', 'delivered'].includes(c.status) && <Trip c={c} role={role} toast={toast} onChange={onChange} />}
     </div>
+  );
+}
+
+function Inspection({ c, kind, label, toast, onChange }) {
+  const has = c[kind];
+  const [f, setF] = useState({ cert: '', who: '', date: new Date().toISOString().slice(0, 10) });
+  const [busy, setBusy] = useState(false);
+  async function run(fn, msg) {
+    setBusy(true);
+    try { await fn(); toast(msg); await onChange(); } catch (e) { toast(e.message, 'bad'); }
+    setBusy(false);
+  }
+  if (has) {
+    return (
+      <div className="cert on">
+        <Icon name="doc" /><div><b>{label}: {c[kind + '_cert']}</b><small>{c[kind + '_inspector']} · {c[kind + '_date']}</small></div>
+        <button className="link bad-text" disabled={busy} onClick={() => run(() => rpc('clear_inspection', { p_container: c.id, p_kind: kind }), `${label} certificate removed`)}>Remove</button>
+      </div>
+    );
+  }
+  return (
+    <div className="cert">
+      <b className="small">{label} certificate</b>
+      <div className="cert-form">
+        <input placeholder="Certificate number" value={f.cert} onChange={(e) => setF({ ...f, cert: e.target.value })} aria-label={`${label} certificate number`} />
+        <input placeholder="Inspector's name" value={f.who} onChange={(e) => setF({ ...f, who: e.target.value })} aria-label={`${label} inspector`} />
+        <input type="date" max={new Date().toISOString().slice(0, 10)} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} aria-label={`${label} date`} />
+        <Btn kind="ghost" icon="check" busy={busy} disabled={!f.cert.trim() || !f.who.trim()} onClick={() => run(() => rpc('record_inspection', { p_container: c.id, p_kind: kind, p_cert: f.cert, p_inspector: f.who, p_date: f.date }), `${label} certificate recorded`)}>Record</Btn>
+      </div>
+    </div>
+  );
+}
+
+function Dispatch({ c, toast, onChange }) {
+  const drivers = useData(() => Promise.all([
+    q(supabase.from('drivers').select('id, full_name, plate, status, user_id').eq('status', 'active').order('full_name')),
+    q(supabase.from('containers').select('driver_id').eq('status', 'dispatched')),
+  ]), []);
+  const [driver, setDriver] = useState('');
+  const [plate, setPlate] = useState('');
+  const [dest, setDest] = useState(c.destination || '');
+  const [busy, setBusy] = useState(false);
+  if (drivers.loading) return <Loading />;
+  const [list, busyDrivers] = drivers.data || [[], []];
+  const away = new Set(busyDrivers.map((x) => x.driver_id));
+  const ready = list.filter((d) => d.user_id && !away.has(d.id));
+  async function go() {
+    setBusy(true);
+    try { const wb = await rpc('dispatch_container', { p_container: c.id, p_driver: driver, p_plate: plate, p_destination: dest }); toast(`On its way. Waybill ${wb}.`); await onChange(); }
+    catch (e) { toast(e.message, 'bad'); }
+    setBusy(false);
+  }
+  return (
+    <Card className="soft">
+      <h3>Send it out</h3>
+      <p className="muted small">The system gives the trip a waybill number and a secret 6-digit delivery code. Only {c.clients?.name} sees the code. The driver must get it from them at the gate to finish the trip.</p>
+      <div className="stack">
+        <Field label="Driver" hint={ready.length === 0 ? 'No free driver with a PIN. Add one on the Drivers page.' : 'Only active drivers with a PIN who are not on another trip.'}>
+          <select value={driver} onChange={(e) => { setDriver(e.target.value); setPlate(list.find((d) => d.id === e.target.value)?.plate || ''); }}>
+            <option value="">Choose…</option>
+            {ready.map((d) => <option key={d.id} value={d.id}>{d.full_name} · {d.plate}</option>)}
+          </select>
+        </Field>
+        <Field label="Truck plate"><input value={plate} onChange={(e) => setPlate(e.target.value)} placeholder="Taken from the driver, change if different" /></Field>
+        <Field label="Deliver to"><input value={dest} onChange={(e) => setDest(e.target.value)} placeholder="e.g. Apapa Port, Lagos" /></Field>
+        <Btn icon="truck" busy={busy} disabled={!driver || !dest.trim()} className="block big" onClick={go}>Dispatch</Btn>
+      </div>
+    </Card>
+  );
+}
+
+function Trip({ c, role, toast, onChange }) {
+  const t = useData(() => rpc('trip_info', { p_container: c.id }), [c.id, c.status, c.code_attempts]);
+  const [busy, setBusy] = useState(null);
+  const [sure, setSure] = useState(false);
+  async function act(tag, fn, msg) {
+    setBusy(tag);
+    try { await fn(); toast(msg); await onChange(); t.reload(); setSure(false); } catch (e) { toast(e.message, 'bad'); }
+    setBusy(null);
+  }
+  if (t.loading) return <Loading />;
+  if (t.error) return <ErrorBox error={t.error} />;
+  const v = t.data;
+  return (
+    <Card className="soft">
+      <h3>{c.status === 'delivered' ? 'Delivered' : 'On the road'}</h3>
+      <div className="summary">
+        <div><small>Waybill</small><b>{v.waybill}</b></div>
+        <div><small>Driver</small><b>{v.driver}</b></div>
+        <div><small>Driver phone</small><b><a className="link" href={`tel:+${v.phone}`}>{prettyPhone(v.phone)}</a></b></div>
+        <div><small>Truck</small><b>{v.plate}</b></div>
+        <div><small>Left the hub</small><b>{when(v.dispatched_at)}</b></div>
+        <div><small>{v.delivered_at ? 'Delivered' : 'Going to'}</small><b>{v.delivered_at ? when(v.delivered_at) : v.destination}</b></div>
+      </div>
+      {role === 'client' && c.status === 'dispatched' && v.code && (
+        <div className="code-box">
+          <small>Delivery code</small>
+          <b>{v.code.slice(0, 3)} {v.code.slice(3)}</b>
+          <span>When the truck arrives, check that seal <b>{c.seal_no}</b> is unbroken. Only then tell the driver this code. Do not share it before.</span>
+        </div>
+      )}
+      {role === 'client' && c.status === 'dispatched' && (
+        sure ? (
+          <div className="btn-row">
+            <span className="small">Confirm you have the container with seal {c.seal_no} intact?</span>
+            <Btn icon="check" busy={busy === 'rcv'} onClick={() => act('rcv', () => rpc('confirm_received', { p_container: c.id }), 'Delivery confirmed')}>Yes, received</Btn>
+            <Btn kind="ghost" onClick={() => setSure(false)}>No</Btn>
+          </div>
+        ) : <button className="link" onClick={() => setSure(true)}>Driver’s phone not working? Confirm the delivery yourself</button>
+      )}
+      {role !== 'client' && c.status === 'dispatched' && (
+        v.tries_left === 0 ? (
+          <div className="alert bad slim"><Icon name="alert" size={16} />
+            <div><b>Locked: 5 wrong delivery codes.</b><span>Call the driver and the exporter before issuing a new code.</span>
+              <div className="btn-row"><Btn kind="ghost" busy={busy === 'new'} onClick={() => act('new', () => rpc('reset_delivery_code', { p_container: c.id }), 'New code sent to the exporter')}>Issue a new code</Btn></div>
+            </div>
+          </div>
+        ) : <p className="muted small">The exporter holds the delivery code. {v.tries_left < 5 ? `${5 - v.tries_left} wrong code(s) entered so far.` : ''}</p>
+      )}
+    </Card>
   );
 }
