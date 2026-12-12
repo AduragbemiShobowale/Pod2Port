@@ -141,8 +141,8 @@ export function Sheet({ open, onClose, title, children, wide, center }) {
     if (!open) return;
     const k = (e) => e.key === 'Escape' && onClose();
     addEventListener('keydown', k);
-    document.body.style.overflow = 'hidden';
-    return () => { removeEventListener('keydown', k); document.body.style.overflow = ''; };
+    document.documentElement.style.overflow = 'hidden';
+    return () => { removeEventListener('keydown', k); document.documentElement.style.overflow = ''; };
   }, [open, onClose]);
   if (!open) return null;
   // rendered on <body> so no parent (e.g. the sticky sidebar) can trap it under the page

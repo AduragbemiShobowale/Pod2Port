@@ -523,7 +523,7 @@ a.row:hover, button.row:hover { background: var(--paper); }
 .topbar-logo { display: inline-flex; }
 
 /* never wider than the screen: grid items must be allowed to shrink below their text width */
-html, body { overflow-x: clip; }
+.shell, .login { overflow-x: clip; }
 .login { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
 .login-panel, .login-box, .login-art { min-width: 0; }
 .demo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
