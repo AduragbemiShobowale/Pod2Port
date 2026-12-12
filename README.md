@@ -51,7 +51,9 @@ The sign-in page has one-click buttons for each of these.
 | Field officer | Home · Farmers (only the farmers they registered) |
 | Exporter | Home · Orders · Pay farmers · My cocoa · Containers · Traceability |
 | Farmer | Home · My money · Bank account |
-| Driver | My trips (current trip, delivery code entry, finished trips) |
+| Driver | My trips (current trip, delivery code entry, full trip history: every trip given, on the road or delivered, with totals and average trip time) |
+
+Every home page shows a **cocoa season card**: a 12-month strip of the typical Nigerian pattern (main crop Oct–Mar, light crop May–Jul, tapering and lean months between), with the current month marked, the next change in season, and a tip for that role. The volumes are an illustrative typical pattern, not hub records.
 
 ## Rules the database enforces
 

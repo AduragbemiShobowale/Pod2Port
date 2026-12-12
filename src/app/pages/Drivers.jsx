@@ -10,7 +10,7 @@ export default function Drivers() {
   const [openId, setOpenId] = useState(null);
   const list = useData(() => Promise.all([
     q(supabase.from('drivers').select('*').order('created_at', { ascending: false })),
-    q(supabase.from('containers').select('id, code, status, driver_id, waybill, destination, dispatched_at, delivered_at, received_name, received_position, clients(name)').not('driver_id', 'is', null).order('dispatched_at', { ascending: false })),
+    q(supabase.from('containers').select('id, code, status, driver_id, waybill, destination, truck_plate, dispatched_at, delivered_at, received_name, received_position, clients(name)').not('driver_id', 'is', null).order('dispatched_at', { ascending: false })),
   ]), []);
   const [drivers, trips] = list.data || [[], []];
   const open = drivers.find((d) => d.id === openId);
@@ -24,7 +24,7 @@ export default function Drivers() {
             const onTrip = trips.find((t) => t.driver_id === d.id && t.status === 'dispatched');
             return (
               <button key={d.id} className="row" onClick={() => setOpenId(d.id)}>
-                <span className="row-main"><b>{d.full_name}</b><small>{prettyPhone(d.phone)} · {d.plate}</small></span>
+                <span className="row-main"><b>{d.full_name}</b><small>{prettyPhone(d.phone)} · {d.plate} · {((n) => `${n} trip${n === 1 ? '' : 's'}`)(trips.filter((t) => t.driver_id === d.id).length)}, {trips.filter((t) => t.driver_id === d.id && t.status === 'delivered').length} delivered</small></span>
                 <span className="row-side">
                   {d.status === 'suspended' ? <Chip status="suspended" /> : onTrip ? <Chip tone="info">On the road · {onTrip.code}</Chip> : <Chip status="active">Free</Chip>}
                   {!d.user_id && <small className="warn-text">Needs PIN</small>}
@@ -108,10 +108,7 @@ function DriverDetail({ d, trips, reload, toast }) {
       <SuspendBox who={d.full_name} status={d.status} reason={d.status_reason} since={d.status_at}
         onSet={(suspend, reason) => rpc('set_driver_status', { p_driver: d.id, p_suspend: suspend, p_reason: reason })}
         note="A suspended driver cannot be given a new trip." reload={reload} toast={toast} />
-      {trips.find((t) => t.status === 'dispatched') && (() => { const t = trips.find((x) => x.status === 'dispatched'); return (
-        <div className="card soft"><h3>On the road now</h3><p className="small"><b>{t.waybill}</b> · {t.code} · to {t.destination} · left {when(t.dispatched_at)}</p></div>
-      ); })()}
-      <TripHistory title="Finished trips" trips={trips.filter((t) => t.status === 'delivered').map((t) => ({ ...t, exporter: t.clients?.name }))} />
+      <TripHistory trips={trips.map((t) => ({ ...t, exporter: t.clients?.name }))} />
     </div>
   );
 }

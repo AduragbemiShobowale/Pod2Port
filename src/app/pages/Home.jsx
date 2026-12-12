@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { POSITIONS, normalisePhone, q, rpc, supabase, useData, greeting, naira, kg, tonnes, ago, dueLabel, when } from '../lib.js';
+import SeasonCard from '../season.jsx';
 import { Action, Card, Chip, Empty, ErrorBox, Field, GradeChip, Loading, Stat, Btn, Icon, useToast } from '../ui.jsx';
 
 export default function Home() {
@@ -13,6 +14,7 @@ export default function Home() {
         <p className="eyebrow">{greeting()}, {first}</p>
         <h1>{profile.role === 'farmer' ? 'Your cocoa' : profile.role === 'driver' ? 'Your trips' : 'What do you want to do?'}</h1>
       </div>
+      {profile.role !== 'driver' && <SeasonCard role={profile.role} />}
       {profile.role === 'farmer' ? <FarmerHome /> : profile.role === 'driver' ? <DriverHome /> : profile.role === 'field_officer' ? <OfficerHome /> : profile.role === 'client' ? <ClientHome /> : <StaffHome role={profile.role} />}
     </div>
   );
@@ -277,7 +279,6 @@ function DriverHome() {
   if (trips.loading) return <Loading />;
   if (trips.error) return <ErrorBox error={trips.error} retry={trips.reload} />;
   const now = trips.data.find((t) => t.status === 'dispatched');
-  const past = trips.data.filter((t) => t.status === 'delivered');
   async function deliver(e) {
     e.preventDefault(); setBusy(true); setMsg(null);
     try {
@@ -321,34 +322,47 @@ function DriverHome() {
           </form>
         </Card>
       ) : <Card><Empty icon="truck" title="No trip right now" text="When the hub gives you a container, it will show here with where to take it." /></Card>}
-      <TripHistory trips={past} />
+      <TripHistory trips={trips.data} />
+      <SeasonCard role="driver" />
     </>
   );
 }
 
-const hours = (a, b) => { const h = (new Date(b) - new Date(a)) / 36e5; return h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${h.toFixed(1)} h` : `${Math.round(h / 24)} days`; };
+const hours = (a, b) => { const h = (new Date(b || Date.now()) - new Date(a)) / 36e5; return h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${h.toFixed(1)} h` : `${Math.round(h / 24)} days`; };
 
-/* a driver's record of every finished trip */
+/* every trip a driver has been given, newest first: on the road and delivered */
 export function TripHistory({ trips, title = 'Trip history' }) {
+  const all = [...trips].sort((x, y) => new Date(y.dispatched_at) - new Date(x.dispatched_at));
+  const done = all.filter((t) => t.status === 'delivered');
+  const avg = done.length ? done.reduce((a, t) => a + (new Date(t.delivered_at) - new Date(t.dispatched_at)), 0) / done.length / 36e5 : null;
   return (
     <section className="section">
-      <div className="section-head"><h2>{title}</h2><small className="muted">{trips.length} delivered</small></div>
-      {trips.length ? (
+      <div className="section-head"><h2>{title}</h2></div>
+      <div className="stats">
+        <Stat icon="truck" label="Trips given" value={all.length} />
+        <Stat icon="check" label="Delivered" value={done.length} tone="ok" />
+        <Stat icon="clock" label="On the road now" value={all.length - done.length} tone={all.length - done.length ? 'warn' : ''} />
+        <Stat icon="activity" label="Average trip" value={avg == null ? '—' : avg < 48 ? `${avg.toFixed(1)} h` : `${Math.round(avg / 24)} days`} />
+      </div>
+      {all.length ? (
         <div className="trips">
-          {trips.map((t) => (
-            <div className="trip" key={t.id || t.waybill}>
-              <div className="trip-top"><b>{t.waybill}</b><Chip status="delivered" /></div>
-              <div className="trip-route">
-                <span><small>Left the hub</small><b>{when(t.dispatched_at)}</b></span>
-                <span className="trip-arrow"><Icon name="arrow" size={16} /><small>{hours(t.dispatched_at, t.delivered_at)}</small></span>
-                <span><small>Delivered</small><b>{when(t.delivered_at)}</b></span>
+          {all.map((t) => {
+            const live = t.status !== 'delivered';
+            return (
+              <div className={'trip' + (live ? ' live' : '')} key={t.id || t.waybill}>
+                <div className="trip-top"><b>{t.waybill}</b>{live ? <Chip tone="info">On the road</Chip> : <Chip status="delivered" />}</div>
+                <div className="trip-route">
+                  <span><small>Left the hub</small><b>{when(t.dispatched_at)}</b></span>
+                  <span className="trip-arrow"><Icon name="arrow" size={16} /><small>{live ? `${hours(t.dispatched_at)} so far` : hours(t.dispatched_at, t.delivered_at)}</small></span>
+                  <span><small>{live ? 'Going to' : 'Delivered'}</small><b>{live ? t.destination : when(t.delivered_at)}</b></span>
+                </div>
+                <small className="muted">{t.code}{t.exporter ? ` · ${t.exporter}` : ''}{!live ? ` · ${t.destination}` : ''}{t.truck_plate ? ` · truck ${t.truck_plate}` : ''}</small>
+                {t.received_name && <small>Received by <b>{t.received_name}</b>, {t.received_position}</small>}
               </div>
-              <small className="muted">{t.code} · {t.exporter ? `${t.exporter} · ` : ''}{t.destination}</small>
-              {t.received_name && <small>Received by <b>{t.received_name}</b>, {t.received_position}</small>}
-            </div>
-          ))}
+            );
+          })}
         </div>
-      ) : <p className="muted">No finished trips yet.</p>}
+      ) : <p className="muted">No trips yet. Each container you are given is recorded here.</p>}
     </section>
   );
 }
