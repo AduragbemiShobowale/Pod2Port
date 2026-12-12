@@ -29,6 +29,8 @@ function StaffHome({ role }) {
       ['/lots', 'sack', 'See all lots', 'Every delivery and its grade'],
       ['/containers', 'box', 'Containers', 'What is being filled and what has shipped'],
       ['/activity', 'activity', 'What happened today', 'Every action, who did it and when'],
+      ['/farmers', 'users', 'Farmers', 'Everyone registered, their plots and status', v.pending_farmers],
+      ['/trace', 'map', 'Traceability', 'Every lot back to its farmers and plots'],
     ],
     hub_manager: [
       ['/receive', 'truck', 'Receive cocoa', 'Weigh a delivery and give it a lot code'],
@@ -40,7 +42,6 @@ function StaffHome({ role }) {
     ],
     grader: [
       ['/grade', 'flask', 'Grade a sample', 'Enter the cut-test results', v.awaiting_grade],
-      ['/receive', 'truck', 'Receive cocoa', 'Weigh a delivery and give it a lot code'],
     ],
   }[role] || [];
   return (
@@ -55,7 +56,7 @@ function StaffHome({ role }) {
           {role === 'director' && <Stat icon="bank" label="Hub fees earned (est.)" value={o.loading ? '…' : naira(v.fees_ngn)} tone="gold" />}
         </div>
       )}
-      {(v.payments_late > 0 || v.disputed > 0) && (
+      {role !== 'grader' && (v.payments_late > 0 || v.disputed > 0) && (
         <div className="alert bad">
           <Icon name="alert" />
           <div><b>{v.payments_late > 0 ? `${v.payments_late} farmer payment${v.payments_late > 1 ? 's are' : ' is'} late.` : ''} {v.disputed > 0 ? `${v.disputed} payment${v.disputed > 1 ? 's' : ''} disputed by farmers.` : ''}</b>

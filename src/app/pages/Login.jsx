@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase, normalisePhone, phoneEmail, pinPassword, friendly } from '../lib.js';
 import { Btn, Field, Icon } from '../ui.jsx';
 
@@ -23,11 +24,13 @@ export default function Login() {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
+  const navigate = useNavigate();
 
   async function signIn(em, pw, tag) {
     setError(''); setBusy(tag);
     const { error } = await supabase.auth.signInWithPassword({ email: em, password: pw });
     if (error) setError(friendly(error.message));
+    else navigate('/', { replace: true });
     setBusy(null);
   }
   function phoneSubmit(e) {

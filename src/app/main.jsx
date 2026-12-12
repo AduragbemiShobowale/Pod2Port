@@ -1,9 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { ROLE_WORDS } from './lib.js';
 import { AuthProvider, useAuth } from './auth.jsx';
-import { Icon, ToastProvider, Loading } from './ui.jsx';
+import { Icon, ToastProvider, Loading, Btn, Sheet } from './ui.jsx';
 import Login from './pages/Login.jsx';
 import Home from './pages/Home.jsx';
 import Receive from './pages/Receive.jsx';
@@ -22,16 +22,56 @@ import './app.css';
 const NAV = {
   director: [['/', 'Overview', 'home'], ['/approvals', 'Approvals', 'shield'], ['/lots', 'Lots', 'sack'], ['/containers', 'Containers', 'box'], ['/activity', 'Activity', 'activity']],
   hub_manager: [['/', 'Home', 'home'], ['/receive', 'Receive', 'truck'], ['/grade', 'Grade', 'flask'], ['/containers', 'Containers', 'box'], ['/farmers', 'Farmers', 'users']],
-  grader: [['/', 'Home', 'home'], ['/grade', 'Grade', 'flask'], ['/receive', 'Receive', 'truck']],
+  grader: [['/', 'Home', 'home'], ['/grade', 'Grade', 'flask']],
   field_officer: [['/', 'Home', 'home'], ['/farmers', 'Farmers', 'users']],
   client: [['/', 'Home', 'home'], ['/payments', 'Pay farmers', 'money'], ['/lots', 'My lots', 'sack'], ['/containers', 'Containers', 'box'], ['/trace', 'Traceability', 'map']],
   farmer: [['/', 'Home', 'home'], ['/payments', 'My money', 'money'], ['/payout', 'Bank account', 'bank']],
 };
 
+/* every screen a role may open: its menu, plus screens linked from its home page. Anything else sends you home. */
+const EXTRA = {
+  director: ['/farmers', '/trace'],
+  hub_manager: ['/lots', '/approvals'],
+};
+const PAGES = {
+  '/receive': Receive, '/grade': Grade, '/lots': Lots, '/containers': Containers, '/farmers': Farmers,
+  '/approvals': Approvals, '/activity': Activity, '/payments': Payments, '/trace': Trace, '/payout': Payout,
+};
+const allowedFor = (role) => [...(NAV[role] || []).map(([to]) => to), ...(EXTRA[role] || [])];
+
+function SignOutButton({ className = '', light }) {
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function go() { setBusy(true); navigate('/', { replace: true }); await signOut(); }
+  return (
+    <>
+      <button className={'icon-btn ' + (light ? 'light ' : '') + className} onClick={() => setOpen(true)} title="Sign out" aria-label="Sign out"><Icon name="out" /></button>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Sign out?" center>
+        <div className="stack">
+          <p className="muted">You will need your details again to get back in.</p>
+          <div className="btn-row end">
+            <Btn kind="ghost" onClick={() => setOpen(false)}>Stay signed in</Btn>
+            <Btn icon="out" busy={busy} onClick={go}>Sign out</Btn>
+          </div>
+        </div>
+      </Sheet>
+    </>
+  );
+}
+
 function Shell() {
   const { profile, signOut, session } = useAuth();
   const loc = useLocation();
+  const navigate = useNavigate();
+  const lastUser = useRef(null);
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
+  // a different person signed in on this device: always start them on their own home screen
+  useEffect(() => {
+    if (lastUser.current && lastUser.current !== session.user.id) navigate('/', { replace: true });
+    lastUser.current = session.user.id;
+  }, [session.user.id, navigate]);
   if (!profile) {
     return (
       <div className="center-screen">
@@ -71,26 +111,20 @@ function Shell() {
         <div className="side-user">
           <span className="avatar">{initials}</span>
           <div><b>{profile.full_name}</b><small>{ROLE_WORDS[profile.role]}{profile.clients?.name ? ' · ' + profile.clients.name : ''}</small></div>
-          <button className="icon-btn" onClick={signOut} title="Sign out" aria-label="Sign out"><Icon name="out" /></button>
+          <SignOutButton />
         </div>
       </aside>
       <header className="topbar">
         <img src="/brand/pod2port-nav-white.svg" alt="Pod2Port" />
-        <div className="topbar-user"><span className="avatar sm">{initials}</span><button className="icon-btn light" onClick={signOut} aria-label="Sign out"><Icon name="out" /></button></div>
+        <div className="topbar-user"><span className="avatar sm">{initials}</span><SignOutButton light /></div>
       </header>
       <main className="main">
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/receive" element={<Receive />} />
-          <Route path="/grade" element={<Grade />} />
-          <Route path="/lots" element={<Lots />} />
-          <Route path="/containers" element={<Containers />} />
-          <Route path="/farmers" element={<Farmers />} />
-          <Route path="/approvals" element={<Approvals />} />
-          <Route path="/activity" element={<Activity />} />
-          <Route path="/payments" element={<Payments />} />
-          <Route path="/trace" element={<Trace />} />
-          <Route path="/payout" element={<Payout />} />
+          {allowedFor(profile.role).filter((p) => p !== '/').map((p) => {
+            const P = PAGES[p];
+            return <Route key={p} path={p} element={<P />} />;
+          })}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

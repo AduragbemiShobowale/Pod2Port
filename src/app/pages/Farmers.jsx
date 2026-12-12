@@ -10,10 +10,11 @@ export default function Farmers() {
   const [params, setParams] = useSearchParams();
   const [term, setTerm] = useState('');
   const [filter, setFilter] = useState('all');
-  const [adding, setAdding] = useState(params.get('new') === '1');
+  const canRegister = ['field_officer', 'hub_manager'].includes(profile.role);
+  const [adding, setAdding] = useState(canRegister && params.get('new') === '1');
   const [openId, setOpenId] = useState(null);
   const list = useData(() => q(supabase.from('farmers').select('id, full_name, phone, status, consent, user_id, registered_by, bank_name, account_no, created_at, farmer_groups(name), plots(id, hectares, lat, lng, forest_check, boundary)').order('created_at', { ascending: false })), []);
-  useEffect(() => { if (params.get('new') === '1') setAdding(true); }, [params]);
+  useEffect(() => { if (canRegister && params.get('new') === '1') setAdding(true); }, [params, canRegister]);
   const open = list.data?.find((f) => f.id === openId);
 
   const rows = (list.data || []).filter((f) =>
@@ -22,7 +23,7 @@ export default function Farmers() {
 
   return (
     <Page title="Farmers" sub="Register farmers, check their plots and give them a PIN to sign in."
-      actions={<Btn icon="plus" onClick={() => setAdding(true)}>Register a farmer</Btn>}>
+      actions={['field_officer', 'hub_manager'].includes(profile.role) && <Btn icon="plus" onClick={() => setAdding(true)}>Register a farmer</Btn>}>
       <div className="toolbar">
         <Search value={term} onChange={setTerm} placeholder="Search name, phone or group" />
         <div className="filters">
@@ -172,7 +173,7 @@ function FarmerDetail({ f, me, reload, toast }) {
             {plot?.forest_check === 'clear' ? 'Activate farmer' : 'Clear the plot first, then activate'}
           </Btn>
       )}
-      {f.status === 'active' && !f.user_id && (
+      {f.status === 'active' && !f.user_id && ['field_officer', 'hub_manager'].includes(me.role) && (
         <div className="card soft">
           <h3>Give {f.full_name.split(' ')[0]} a PIN</h3>
           <p className="muted small">Let the farmer choose 4 numbers. Do not write it down for them.</p>

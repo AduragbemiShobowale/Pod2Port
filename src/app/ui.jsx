@@ -128,7 +128,7 @@ export function Field({ label, hint, error, children }) {
   );
 }
 
-export function Sheet({ open, onClose, title, children, wide }) {
+export function Sheet({ open, onClose, title, children, wide, center }) {
   useEffect(() => {
     if (!open) return;
     const k = (e) => e.key === 'Escape' && onClose();
@@ -138,8 +138,8 @@ export function Sheet({ open, onClose, title, children, wide }) {
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="sheet-wrap" onClick={onClose}>
-      <div className={'sheet' + (wide ? ' wide' : '')} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+    <div className={'sheet-wrap' + (center ? ' center' : '')} onClick={onClose}>
+      <div className={'sheet' + (wide ? ' wide' : '') + (center ? ' center' : '')} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head"><h2>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="Close"><Icon name="x" /></button></div>
         <div className="sheet-body">{children}</div>
       </div>

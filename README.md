@@ -45,14 +45,14 @@ The sign-in page has one-click buttons for each of these.
 |---|---|
 | Director | Overview · Approvals · Lots · Containers · Activity |
 | Hub manager | Home · Receive · Grade · Containers · Farmers |
-| Grader | Home · Grade · Receive |
-| Field officer | Home · Farmers |
+| Grader | Home · Grade (sample codes only; no farmer names, payments or receiving) |
+| Field officer | Home · Farmers (only the farmers they registered) |
 | Exporter | Home · Pay farmers · My lots · Containers · Traceability |
 | Farmer | Home · My money · Bank account |
 
 ## Rules the database enforces
 
-The browser cannot write to any table. Every change goes through a Postgres function that checks the user's role, applies the rule and writes an activity log entry. Row-level security limits what each user can read.
+Each role can only open its own screens; any other address sends you back to your home screen. The browser cannot write to any table. Every change goes through a Postgres function that checks the user's role, applies the rule and writes an activity log entry. Row-level security limits what each user can read: graders see no farmer identities (blind grading), field officers see only farmers they registered, exporters see only their own groups and lots, and a farmer sees only their own share of a lot.
 
 - **No plot data, no receipt.** Cocoa is only received from active farmers with a plot cleared of forest.
 - **Separation of duties.** The officer who registers a farmer cannot activate them.
@@ -70,4 +70,3 @@ The browser cannot write to any table. Every change goes through a Postgres func
 - Phone + PIN sign-in uses a 4-digit PIN. That is easy for farmers, but weak against guessing. It relies on Supabase Auth rate limits. Before real use, add lockout after failed attempts, or OTP.
 - Demo passwords are public. Rotate or delete the demo users before using this with real data.
 - Not built yet: the driver role, loading and offloading codes, and invoices. The director overview shows an estimated fee.
-- Grading is blind only in the screens: graders can technically query lot details.
