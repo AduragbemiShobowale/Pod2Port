@@ -323,7 +323,6 @@ function DriverHome() {
         </Card>
       ) : <Card><Empty icon="truck" title="No trip right now" text="When the hub gives you a container, it will show here with where to take it." /></Card>}
       <TripHistory trips={trips.data} />
-      <SeasonCard role="driver" />
     </>
   );
 }

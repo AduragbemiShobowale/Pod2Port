@@ -178,3 +178,49 @@ body.no-webgl .hero { background: url('/brand/pod2port-emblem-full.png') right 6
   .scroll-hint span { animation: none; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* ---------- cocoa season ---------- */
+.season-panel { margin: 50px auto 0; max-width: 1040px; background: #fff; color: var(--char); border-radius: 26px; padding: 34px 36px 28px; box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .65); text-align: left; }
+.season-panel p { color: #4a3a2e; }
+.sp-tag { font: 700 12px var(--head); letter-spacing: .18em; text-transform: uppercase; color: var(--terra); }
+.sp-now h3 { display: flex; align-items: center; gap: 12px; color: var(--deep); font-size: clamp(22px, 2.6vw, 30px); margin: 8px 0 6px; }
+.sp-now h3 i { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.sp-now p { margin: 0; font-size: 15.5px; }
+.season-panel .sp-next { margin-top: 6px; font-weight: 600; color: var(--char); }
+.sp-chart { position: relative; display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin: 34px 0 10px; }
+.sp-bar { all: unset; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: default; padding: 0 3px; }
+.sp-bar em { position: absolute; top: -20px; font: 800 10px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--char); font-style: normal; }
+.sp-track { width: 100%; height: 150px; display: flex; align-items: flex-end; border-bottom: 1px solid #e7ddcd; }
+.sp-bar.now .sp-track { background: linear-gradient(to top, rgba(198, 161, 91, .18), transparent); border-radius: 8px 8px 0 0; }
+.sp-fill { width: 100%; border-radius: 4px 4px 0 0; opacity: .72; transition: opacity .15s; }
+.sp-bar.now .sp-fill, .sp-bar.hov .sp-fill { opacity: 1; }
+.sp-bar small { font: 500 12px var(--body); color: #7b6e62; }
+.sp-bar.now small { color: var(--char); font-weight: 700; }
+.sp-bar:focus-visible { outline: 2px solid var(--cocoa); outline-offset: 3px; border-radius: 8px; }
+.sp-tip { position: absolute; bottom: calc(100% - 10px); transform: translateX(-50%); width: 220px; background: var(--char); color: #fff; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; display: flex; flex-direction: column; gap: 3px; pointer-events: none; z-index: 3; }
+.sp-tip[hidden] { display: none; }
+.sp-legend { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 13px; color: var(--char); }
+.sp-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sp-legend i { width: 11px; height: 11px; border-radius: 3px; }
+.sp-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 26px; }
+.sp-cards article, .sp-tips article { background: #faf6ef; border: 1px solid #efe6d8; border-radius: 16px; padding: 18px; }
+.sp-cards span { font: 700 11px var(--head); letter-spacing: .14em; text-transform: uppercase; color: #7b6e62; }
+.sp-cards b { display: block; font: 700 18px var(--head); color: var(--deep); margin: 4px 0 6px; }
+.sp-cards p, .sp-tips p { font-size: 14px; margin: 0; }
+.sp-tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+.season-panel .sp-tips-h { grid-column: 1 / -1; margin: 10px 0 0; font: 700 13px var(--head); color: var(--deep); }
+.sp-tips b { font: 700 14px var(--head); color: var(--deep); display: block; margin-bottom: 4px; }
+.season-panel .sp-note { font-size: 12.5px; color: #7b6e62; margin: 18px 0 0; }
+@media (max-width: 760px) {
+  .season-panel { padding: 24px 18px; border-radius: 20px; }
+  .sp-cards, .sp-tips { grid-template-columns: 1fr; }
+  .sp-track { height: 110px; }
+  .sp-bar small { font-size: 10px; }
+  .sp-bar { padding: 0 1px; }
+}
+.season-pill { display: inline-flex; align-items: center; gap: 10px; margin-top: 26px; padding: 9px 16px 9px 12px; border-radius: 999px; background: rgba(244, 235, 221, .08); border: 1px solid rgba(244, 235, 221, .2); color: var(--ivory); text-decoration: none; font-size: 14px; backdrop-filter: blur(8px); transition: border-color .2s; }
+.season-pill:hover { border-color: var(--gold); }
+.season-pill i { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(244, 235, 221, .25); }
+.season-pill b { font: 700 13px var(--head); color: var(--gold); }
+.season-pill[hidden] { display: none; }
+@media (max-width: 520px) { .season-pill { flex-wrap: wrap; border-radius: 16px; } }

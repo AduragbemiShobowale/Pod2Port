@@ -2,6 +2,7 @@ import Lenis from 'lenis';
 import { hideSplash } from '../brand/loader.js';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { mountSeason } from './season.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,10 +38,12 @@ function onScroll() {
 addEventListener('scroll', onScroll, { passive: true });
 onScroll();
 
+mountSeason();
+
 /* ---------- reveals ---------- */
 if (!reduce) {
   gsap.from('.hero .copy > *', { y: 40, opacity: 0, duration: 1.1, stagger: 0.12, ease: 'power3.out', delay: 0.2 });
-  gsap.utils.toArray('.card, .tile, .who-card, .wide h2, .wide .lead, .wide .eyebrow').forEach((el, i) => {
+  gsap.utils.toArray('.card, .tile, .who-card, .season-panel, .wide h2, .wide .lead, .wide .eyebrow').forEach((el, i) => {
     gsap.from(el, {
       y: 60, opacity: 0, duration: 1, ease: 'power3.out', delay: el.classList.contains('tile') || el.classList.contains('who-card') ? (i % 4) * 0.08 : 0,
       scrollTrigger: { trigger: el, start: 'top 85%', toggleActions: 'play none none reverse' },

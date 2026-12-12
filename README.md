@@ -53,7 +53,7 @@ The sign-in page has one-click buttons for each of these.
 | Farmer | Home · My money · Bank account |
 | Driver | My trips (current trip, delivery code entry, full trip history: every trip given, on the road or delivered, with totals and average trip time) |
 
-Every home page shows a **cocoa season card**: a 12-month strip of the typical Nigerian pattern (main crop Oct–Mar, light crop May–Jul, tapering and lean months between), with the current month marked, the next change in season, and a tip for that role. The volumes are an illustrative typical pattern, not hub records.
+The public landing page has a **cocoa calendar** section (07 · Seasons, linked from the nav and a "what's in season now" pill in the hero): this month's phase, the next change, a 12-month chart, the three seasons explained, and what the month means for farmers, exporters and the hub. Inside the app, every home page except the driver's shows a **cocoa season card**: a 12-month strip of the typical Nigerian pattern (main crop Oct–Mar, light crop May–Jul, tapering and lean months between), with the current month marked, the next change in season, and a tip for that role. The volumes are an illustrative typical pattern, not hub records.
 
 ## Rules the database enforces
 
