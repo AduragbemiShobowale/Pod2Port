@@ -1,4 +1,5 @@
 import Lenis from 'lenis';
+import { hideSplash } from '../brand/loader.js';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -10,6 +11,8 @@ let lenis = null;
 if (!reduce) {
   lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
   lenis.on('scroll', ScrollTrigger.update);
+  // hold the page still while the splash is up, so the story starts at the top
+  if (document.getElementById('p2p-boot')) { lenis.stop(); addEventListener('p2p:ready', () => lenis.start(), { once: true }); }
   gsap.ticker.add((t) => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
 }
@@ -76,10 +79,16 @@ const KEYS = [
 
 async function start() {
   const canvas = document.getElementById('stage');
-  if (!hasWebGL()) { document.body.classList.add('no-webgl'); return; }
-  const { createScene } = await import('./scene.js');
+  // never leave anyone stuck behind the splash
+  setTimeout(() => hideSplash(0), 9000);
+  if (!hasWebGL()) { document.body.classList.add('no-webgl'); hideSplash(); return; }
   let stage;
-  try { stage = createScene(canvas); } catch (e) { console.error(e); document.body.classList.add('no-webgl'); return; }
+  try {
+    const { createScene } = await import('./scene.js');
+    stage = createScene(canvas);
+  } catch (e) { console.error(e); document.body.classList.add('no-webgl'); hideSplash(); return; }
+  // reveal once the pod has been drawn and the fonts are in
+  Promise.all([document.fonts?.ready, new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))]).then(() => hideSplash(1400));
 
   // cumulative keyframes
   const frames = [];

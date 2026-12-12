@@ -1,0 +1,66 @@
+/* Pod2Port loading mark + splash. Cycle: outline draws, husk follows, beans pop in top to bottom, all fade, repeat. */
+.p2p-mark { display: block; overflow: visible; --p2p-line: #f4ebdd; --p2p-bean: #c6a15b; --p2p-gold: #c6a15b; }
+.p2p-mark.mini { --p2p-line: #a65e32; --p2p-bean: #a65e32; }
+
+.p2p-outer, .p2p-inner, .p2p-stem { fill: none; stroke: var(--p2p-line); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+.p2p-outer { stroke-width: 4.5; animation: p2p-outer 2.6s cubic-bezier(.6, .05, .3, 1) infinite; }
+.p2p-inner { stroke-width: 3; animation: p2p-inner 2.6s cubic-bezier(.6, .05, .3, 1) infinite; }
+.p2p-stem { stroke-width: 4; animation: p2p-stem 2.6s ease-out infinite; }
+.p2p-mark.mini .p2p-outer { stroke-width: 7; } .p2p-mark.mini .p2p-inner { stroke-width: 5; } .p2p-mark.mini .p2p-stem { stroke-width: 6; }
+
+.p2p-bean { fill: var(--p2p-bean); opacity: 0; transform-box: fill-box; transform-origin: center; }
+.p2p-b0 { animation: p2p-b0 2.6s infinite; } .p2p-b1 { animation: p2p-b1 2.6s infinite; } .p2p-b2 { animation: p2p-b2 2.6s infinite; }
+.p2p-b3 { animation: p2p-b3 2.6s infinite; } .p2p-b4 { animation: p2p-b4 2.6s infinite; } .p2p-b5 { animation: p2p-b5 2.6s infinite; }
+.p2p-b6 { animation: p2p-b6 2.6s infinite; } .p2p-b7 { animation: p2p-b7 2.6s infinite; } .p2p-b8 { animation: p2p-b8 2.6s infinite; }
+.p2p-b9 { animation: p2p-b9 2.6s infinite; }
+
+.p2p-track { fill: none; stroke: rgba(244, 235, 221, .09); stroke-width: 2; }
+.p2p-arc { fill: none; stroke: var(--p2p-gold); stroke-width: 3; stroke-linecap: round; stroke-dasharray: .2 .8; transform-box: fill-box; transform-origin: center; animation: p2p-spin 1.8s linear infinite; filter: drop-shadow(0 0 4px rgba(198, 161, 91, .6)); }
+.p2p-glow { fill: rgba(198, 161, 91, .10); transform-box: fill-box; transform-origin: center; animation: p2p-glow 2.6s ease-in-out infinite; }
+
+@keyframes p2p-outer { 0% { stroke-dashoffset: 1; opacity: 1; } 28% { stroke-dashoffset: 0; } 82% { stroke-dashoffset: 0; opacity: 1; } 94% { stroke-dashoffset: 0; opacity: 0; } 100% { stroke-dashoffset: 1; opacity: 0; } }
+@keyframes p2p-inner { 0%, 12% { stroke-dashoffset: 1; opacity: 1; } 38% { stroke-dashoffset: 0; } 82% { stroke-dashoffset: 0; opacity: 1; } 94% { stroke-dashoffset: 0; opacity: 0; } 100% { stroke-dashoffset: 1; opacity: 0; } }
+@keyframes p2p-stem { 0%, 24% { stroke-dashoffset: 1; opacity: 1; } 34% { stroke-dashoffset: 0; } 82% { stroke-dashoffset: 0; opacity: 1; } 94% { stroke-dashoffset: 0; opacity: 0; } 100% { stroke-dashoffset: 1; opacity: 0; } }
+@keyframes p2p-spin { to { transform: rotate(360deg); } }
+@keyframes p2p-glow { 0%, 30% { transform: scale(.85); opacity: .4; } 72% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(.85); opacity: .4; } }
+/* beans: start at 36% + 3.4% each, overshoot, settle, fade with the pod */
+@keyframes p2p-b0 { 0%, 36% { opacity: 0; transform: scale(.2); } 41% { opacity: 1; transform: scale(1.2); } 44%, 82% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes p2p-b1 { 0%, 39.4% { opacity: 0; transform: scale(.2); } 44.4% { opacity: 1; transform: scale(1.2); } 47.4%, 82% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes p2p-b2 { 0%, 42.8% { opacity: 0; transform: scale(.2); } 47.8% { opacity: 1; transform: scale(1.2); } 50.8%, 82% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes p2p-b3 { 0%, 46.2% { opacity: 0; transform: scale(.2); } 51.2% { opacity: 1; transform: scale(1.2); } 54.2%, 82% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes p2p-b4 { 0%, 49.6% { opacity: 0; transform: scale(.2); } 54.6% { opacity: 1; transform: scale(1.2); } 57.6%, 82% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes p2p-b5 { 0%, 53% { opacity: 0; transform: scale(.2); } 58% { opacity: 1; transform: scale(1.2); } 61%, 82% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes p2p-b6 { 0%, 56.4% { opacity: 0; transform: scale(.2); } 61.4% { opacity: 1; transform: scale(1.2); } 64.4%, 82% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes p2p-b7 { 0%, 59.8% { opacity: 0; transform: scale(.2); } 64.8% { opacity: 1; transform: scale(1.2); } 67.8%, 82% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes p2p-b8 { 0%, 63.2% { opacity: 0; transform: scale(.2); } 68.2% { opacity: 1; transform: scale(1.2); } 71.2%, 82% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes p2p-b9 { 0%, 66.6% { opacity: 0; transform: scale(.2); } 71.6% { opacity: 1; transform: scale(1.2); } 74.6%, 82% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
+
+/* splash */
+.p2p-splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(120% 90% at 50% 38%, #5b3521 0%, #3a2012 48%, #1f110a 100%); color: #f4ebdd;
+  transition: opacity .55s ease, visibility .55s; }
+.p2p-splash::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .07;
+  background-image: radial-gradient(rgba(255, 255, 255, .6) 1px, transparent 1px); background-size: 3px 3px; mix-blend-mode: overlay; }
+.p2p-splash-in { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; transition: transform .55s cubic-bezier(.2, .8, .2, 1); }
+.p2p-splash.out { opacity: 0; visibility: hidden; pointer-events: none; }
+.p2p-splash.out .p2p-splash-in { transform: scale(1.06); }
+.p2p-word { margin-top: 26px; font: 800 30px/1 'Montserrat', system-ui, sans-serif; letter-spacing: -.01em; display: flex; }
+.p2p-word span { display: inline-block; opacity: 0; transform: translateY(10px); animation: p2p-rise .6s cubic-bezier(.2, .8, .2, 1) forwards; animation-delay: calc(.15s + var(--i) * .05s); }
+.p2p-word .two { color: #c6a15b; }
+.p2p-tag { margin: 12px 0 0; font: 600 10.5px 'Montserrat', system-ui, sans-serif; letter-spacing: .32em; text-transform: uppercase; color: rgba(244, 235, 221, .55);
+  opacity: 0; animation: p2p-rise .7s .6s cubic-bezier(.2, .8, .2, 1) forwards; }
+.p2p-cap { margin: 34px 0 0; font: 400 13.5px 'Poppins', system-ui, sans-serif; color: rgba(244, 235, 221, .7); opacity: 0; animation: p2p-rise .7s .9s forwards; }
+.p2p-cap i { font-style: normal; animation: p2p-dot 1.4s infinite; } .p2p-cap i:nth-child(2) { animation-delay: .2s; } .p2p-cap i:nth-child(3) { animation-delay: .4s; }
+@keyframes p2p-rise { to { opacity: 1; transform: none; } }
+@keyframes p2p-dot { 0%, 20% { opacity: .2; } 50% { opacity: 1; } 100% { opacity: .2; } }
+
+/* people who switch off motion: show the finished pod, breathing gently */
+@media (prefers-reduced-motion: reduce) {
+  .p2p-outer, .p2p-inner, .p2p-stem { animation: none; stroke-dashoffset: 0; }
+  .p2p-bean { animation: p2p-breathe 2s ease-in-out infinite !important; opacity: 1; }
+  .p2p-arc, .p2p-glow { animation: none; }
+  .p2p-word span, .p2p-tag, .p2p-cap { animation: none; opacity: 1; transform: none; }
+  .p2p-cap i { animation: none; }
+}
+@keyframes p2p-breathe { 50% { opacity: .45; } }
+html:has(#p2p-boot:not(.out)) { overflow: hidden; }

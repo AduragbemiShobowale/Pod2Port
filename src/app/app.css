@@ -413,3 +413,4 @@ a.row:hover, button.row:hover { background: var(--paper); }
 .received { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin-top: 14px; border-radius: 14px; background: var(--ok-bg); color: var(--ok); }
 .received div { display: flex; flex-direction: column; gap: 2px; color: var(--char); }
 .received small { color: var(--muted); }
+.loading-mark { display: inline-flex; } .loading { flex-direction: column; gap: 6px; font-size: 13.5px; }

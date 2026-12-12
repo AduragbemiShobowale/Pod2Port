@@ -19,6 +19,7 @@ import Payout from './pages/Payout.jsx';
 import Orders from './pages/Orders.jsx';
 import Drivers from './pages/Drivers.jsx';
 import './app.css';
+import { hideSplash } from '../brand/loader.js';
 
 /* navigation per role — kept short on purpose */
 const NAV = {
@@ -144,7 +145,8 @@ function Shell() {
 
 function Gate() {
   const { loading, session } = useAuth();
-  if (loading) return <div className="center-screen"><Loading /></div>;
+  useEffect(() => { if (!loading) hideSplash(1100); }, [loading]);
+  if (loading) return null; // the brand splash from index.html stays on screen
   return session ? <Shell /> : <Login />;
 }
 

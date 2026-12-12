@@ -2,6 +2,9 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { STATUS_WORDS, gradeTone } from './lib.js';
+import { podMark } from '../brand/loader.js';
+
+const MINI = podMark({ ring: false, size: 42 });
 
 /* ---------- icons (simple line set) ---------- */
 const P = {
@@ -164,7 +167,9 @@ export function Empty({ icon = 'box', title, text, children }) {
     </div>
   );
 }
-export const Loading = () => <div className="loading"><span className="spin dark" /> Loading…</div>;
+export const Loading = ({ text = 'Loading' }) => (
+  <div className="loading" role="status"><span className="loading-mark" dangerouslySetInnerHTML={{ __html: MINI }} /><span>{text}…</span></div>
+);
 export const ErrorBox = ({ error, retry }) => (
   <div className="error-box"><Icon name="alert" /> <span>{error}</span>{retry && <button className="link" onClick={retry}>Try again</button>}</div>
 );
