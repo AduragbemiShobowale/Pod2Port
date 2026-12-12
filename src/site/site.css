@@ -321,3 +321,13 @@ body.no-webgl .hero { background: url('/brand/pod2port-emblem-full.png') right 6
   .qa li > span { width: 40px; height: 40px; font-size: 15px; }
   .qa::before { left: 19px; }
 }
+
+/* small phones: nothing wider than the screen */
+html, body { overflow-x: clip; }
+.stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 360px) {
+  .stats { gap: 8px; }
+  .stats div { padding: 12px 10px; }
+  .stats b { font-size: 20px; }
+  .stats span { font-size: 11px; }
+}

@@ -24,7 +24,7 @@ export default function SeasonCard({ role }) {
             aria-label={`${name}: ${PHASES[p].label}, about ${v}% of the peak month. ${note}`}>
             <span className="sbar-track"><span className="sbar-fill" style={{ height: `${v}%`, background: PHASES[p].color }} /></span>
             <span className="sbar-m">{name}</span>
-            {i === m && <span className="sbar-now">Now</span>}
+            {i === m && <span className={'sbar-now' + (i >= 10 ? ' end' : i <= 1 ? ' start' : '')}>Now</span>}
           </button>
         ))}
         {hover != null && (
