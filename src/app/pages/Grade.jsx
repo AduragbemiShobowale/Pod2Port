@@ -63,8 +63,8 @@ export default function Grade() {
     <Page title="Grade a sample" sub="You only see the sample code, never the farmer. The grade is worked out for you.">
       <div className="grade-layout">
         <form onSubmit={submit} className="card stack">
-          <Field label="Sample code" hint="Written on the sample bag, like S-4821">
-            <input className="code-input" value={sample} onChange={(e) => setSample(e.target.value.toUpperCase())} placeholder="S-0000" required />
+          <Field label="Sample code" hint="Written on the sample bag, like S-48213">
+            <input className="code-input" value={sample} onChange={(e) => setSample(e.target.value.toUpperCase())} placeholder="S-00000" required />
           </Field>
           {waiting.data?.length > 0 && (
             <div className="pick">
