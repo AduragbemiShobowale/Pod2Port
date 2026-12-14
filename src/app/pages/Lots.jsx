@@ -12,7 +12,7 @@ export default function Lots() {
   const [term, setTerm] = useState('');
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState(null);
-  const lots = useData(() => q(supabase.from('lots').select('id, code, sample_code, bags, net_kg, status, grade, received_at, farmer_groups(name), clients(name), container_lots(containers(code, status, orders(code)))').order('received_at', { ascending: false })), []);
+  const lots = useData(() => q(supabase.from('lots').select('id, code, sample_code, bags, net_kg, status, grade, received_at, store_slot, due_out_at, farmer_groups(name), clients(name), container_lots(containers(code, status, orders(code)))').order('received_at', { ascending: false })), []);
   const groups = useData(() => profile.role === 'client' ? q(supabase.from('farmer_groups').select('name, lga').order('name')) : Promise.resolve([]), []);
 
   useEffect(() => {
@@ -55,7 +55,7 @@ export default function Lots() {
       {lots.loading ? <Loading /> : lots.error ? <ErrorBox error={lots.error} retry={lots.reload} /> : list.length === 0 ? <Empty icon="sack" title="No lots match" text="Try another search or filter." /> : (
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Lot</th><th>Group</th>{!isClient && <th>Exporter</th>}<th className="num">Bags</th><th className="num">Weight</th><th>Grade</th><th>Status</th><th>Container · order</th><th>Received</th></tr></thead>
+            <thead><tr><th>Lot</th><th>Group</th>{!isClient && <th>Exporter</th>}<th className="num">Bags</th><th className="num">Weight</th><th>Grade</th><th>Status</th><th>Container · order</th><th>Store</th><th>Received</th></tr></thead>
             <tbody>
               {list.map((l) => (
                 <tr key={l.id} onClick={() => setOpen(l)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setOpen(l)}>
@@ -67,6 +67,7 @@ export default function Lots() {
                   <td><GradeChip grade={l.grade} /></td>
                   <td><Chip status={l.status} /></td>
                   <td>{box(l) ? <><b>{box(l).code}</b>{box(l).orders?.code && <small className="muted"> · {box(l).orders.code}</small>}</> : <span className="muted">—</span>}</td>
+                  <td>{l.store_slot || '—'}{overdue(l) && <span className="chip warn" style={{ marginLeft: 6 }}>Past due-out</span>}</td>
                   <td className="muted">{when(l.received_at)}</td>
                 </tr>
               ))}
@@ -101,6 +102,8 @@ function LotDetail({ lot }) {
         <div><small>Status</small><b><Chip status={lot.status} /></b></div>
         <div><small>Grade</small><b><GradeChip grade={lot.grade} /></b></div>
         <div><small>Container</small><b>{cont[0]?.containers?.code || '—'}</b></div>
+        <div><small>Store</small><b>{lot.store_slot || '—'}</b></div>
+        <div><small>Due out</small><b>{lot.due_out_at ? when(lot.due_out_at) : '—'}{overdue(lot) ? ' · overdue' : ''}</b></div>
       </div>
       {g && (
         <div className="cut-test">
@@ -130,4 +133,9 @@ function LotDetail({ lot }) {
       </div>
     </div>
   );
+}
+
+/** a lot still in the hub after its 14 included storage days */
+function overdue(l) {
+  return ['received', 'hold', 'graded', 'allocated'].includes(l.status) && l.due_out_at && new Date(l.due_out_at) < new Date();
 }

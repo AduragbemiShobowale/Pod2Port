@@ -65,7 +65,15 @@ function StaffHome({ role }) {
           <Stat icon="money" label="Farmer payments late" value={o.loading ? '…' : v.payments_late} tone={v.payments_late ? 'bad' : 'ok'} />
           <Stat icon="box" label="Containers being filled" value={o.loading ? '…' : v.containers_building} to="/containers" />
           <Stat icon="truck" label="On the road" value={o.loading ? '…' : v.in_transit} to="/containers" />
+          <Stat icon="clock" label="Lots past due-out" value={o.loading ? '…' : v.past_due_out} tone={v.past_due_out ? 'warn' : 'ok'} to="/lots" />
           {role === 'director' && <Stat icon="bank" label="Hub fees earned (est.)" value={o.loading ? '…' : naira(v.fees_ngn)} tone="gold" />}
+        </div>
+      )}
+      {role !== 'grader' && v.seal_alerts > 0 && (
+        <div className="alert bad">
+          <Icon name="alert" />
+          <div><b>Seal mismatch on {v.seal_alerts} container{v.seal_alerts > 1 ? 's' : ''} on the road.</b>
+            <span>The buyer found a different seal number from the one recorded at sealing. Call the driver and the buyer now; see Activity for details.</span></div>
         </div>
       )}
       {role !== 'grader' && (v.payments_late > 0 || v.disputed > 0) && (

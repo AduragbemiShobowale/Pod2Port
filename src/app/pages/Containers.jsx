@@ -267,6 +267,7 @@ function Trip({ c, role, toast, onChange }) {
   const [busy, setBusy] = useState(null);
   const [sure, setSure] = useState(false);
   const [rcv, setRcv] = useState({ name: '', position: '' });
+  const [sealIn, setSealIn] = useState('');
   async function act(tag, fn, msg) {
     setBusy(tag);
     try { await fn(); toast(msg); await onChange(); t.reload(); setSure(false); } catch (e) { toast(e.message, 'bad'); }
@@ -295,24 +296,38 @@ function Trip({ c, role, toast, onChange }) {
           </div>
         </div>
       )}
-      {role === 'client' && c.status === 'dispatched' && v.code && (
+      {role === 'client' && c.status === 'dispatched' && (v.code ? (
         <div className="code-box">
           <small>Delivery code</small>
           <b>{v.code.slice(0, 3)} {v.code.slice(3)}</b>
-          <span>When the truck arrives, check that seal <b>{c.seal_no}</b> is unbroken. Only then tell the driver this code. Do not share it before.</span>
+          <span>Seal {c.seal_no} matched. Tell the driver this code now, and only this driver.</span>
         </div>
-      )}
+      ) : (
+        <div className="stack">
+          {v.seal_mismatch_at && <div className="alert bad slim"><Icon name="alert" size={16} /><div><b>Seal mismatch reported.</b><span>You entered {v.seal_reported}. Do not accept this container. The hub manager has been alerted.</span></div></div>}
+          <Field label="When the truck arrives, type the number on its seal" hint="The delivery code appears only if it matches the seal recorded at the hub.">
+            <input value={sealIn} onChange={(e) => setSealIn(e.target.value)} placeholder="e.g. P2P-004418" />
+          </Field>
+          <Btn icon="seal" busy={busy === 'seal'} disabled={!sealIn.trim()} onClick={async () => {
+            setBusy('seal');
+            try { const r = await rpc('check_seal', { p_container: c.id, p_seal: sealIn }); if (r.ok) toast('Seal matches. Give the driver the code.'); else toast(r.message, 'bad'); t.reload(); await onChange(); }
+            catch (e) { toast(e.message, 'bad'); }
+            setBusy(null);
+          }}>Check seal</Btn>
+        </div>
+      ))}
       {role === 'client' && c.status === 'dispatched' && (
         sure ? (
           <div className="stack">
-            <span className="small">Confirm you have the container with seal <b>{c.seal_no}</b> intact. Who received it?</span>
+            <span className="small">Type the number on the seal, and who received the container.</span>
+            <Field label="Seal number on the container"><input value={rcv.seal || ''} onChange={(e) => setRcv({ ...rcv, seal: e.target.value })} placeholder="As printed on the seal" /></Field>
             <div className="recv two">
               <Field label="Name"><input value={rcv.name} onChange={(e) => setRcv({ ...rcv, name: e.target.value })} placeholder="Full name" /></Field>
               <Field label="Position"><input list="positions-c" value={rcv.position} onChange={(e) => setRcv({ ...rcv, position: e.target.value })} placeholder="e.g. Warehouse manager" /></Field>
               <datalist id="positions-c">{POSITIONS.map((x) => <option key={x} value={x} />)}</datalist>
             </div>
             <div className="btn-row">
-              <Btn icon="check" busy={busy === 'rcv'} disabled={rcv.name.trim().length < 3 || !rcv.position.trim()} onClick={() => act('rcv', () => rpc('confirm_received', { p_container: c.id, p_name: rcv.name, p_position: rcv.position }), 'Delivery confirmed')}>Yes, received</Btn>
+              <Btn icon="check" busy={busy === 'rcv'} disabled={rcv.name.trim().length < 3 || !rcv.position.trim() || !(rcv.seal || '').trim()} onClick={() => act('rcv', () => rpc('confirm_received', { p_container: c.id, p_name: rcv.name, p_position: rcv.position, p_seal: rcv.seal }), 'Delivery confirmed')}>Yes, received</Btn>
               <Btn kind="ghost" onClick={() => setSure(false)}>Cancel</Btn>
             </div>
           </div>
@@ -325,7 +340,7 @@ function Trip({ c, role, toast, onChange }) {
               <div className="btn-row"><Btn kind="ghost" busy={busy === 'new'} onClick={() => act('new', () => rpc('reset_delivery_code', { p_container: c.id }), 'New code sent to the exporter')}>Issue a new code</Btn></div>
             </div>
           </div>
-        ) : <p className="muted small">The exporter holds the delivery code. {v.tries_left < 5 ? `${5 - v.tries_left} wrong code(s) entered so far.` : ''}</p>
+        ) : <p className="muted small">{v.seal_mismatch_at ? <b className="bad-text">Seal mismatch: the buyer found {v.seal_reported}, not {c.seal_no}. </b> : v.seal_checked_at ? 'The buyer checked the seal and has the delivery code. ' : 'The buyer gets the delivery code only after typing a matching seal number. '}{v.tries_left < 5 ? `${5 - v.tries_left} wrong code(s) entered so far.` : ''}</p>
       )}
     </Card>
   );
