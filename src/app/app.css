@@ -541,3 +541,19 @@ a.row:hover, button.row:hover { background: var(--paper); }
 .stage-note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--info-bg, #eef4fb); font-size: 14px; }
 .stage-note.referee { background: var(--warn-bg); color: var(--warn); }
 .diff-list { text-align: left; margin: 8px auto 16px; max-width: 360px; }
+/* referee page */
+.btn.small { min-height: 36px; padding: 0 14px; font-size: 13px; border-radius: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dispute-list { display: grid; gap: 10px; }
+.dispute { padding: 0; }
+.dispute > summary { display: grid; grid-template-columns: minmax(180px, 1.2fr) 2fr auto; gap: 14px; align-items: center; padding: 16px 18px; cursor: pointer; list-style: none; }
+.dispute > summary::-webkit-details-marker { display: none; }
+.dispute[open] > summary { border-bottom: 1px solid var(--line); }
+.dispute > .table-wrap { padding: 8px 18px 16px; }
+.dispute-main, .dispute-side { display: flex; flex-direction: column; gap: 4px; }
+.dispute-side { align-items: flex-end; text-align: right; }
+.table.compact td, .table.compact th { padding: 8px 10px; }
+.row-flag td { background: var(--warn-bg); }
+.pair-card { margin-top: 14px; } .pair-card h3 { margin: 0 0 8px; font: 700 15px var(--head); color: var(--deep); }
+@media (max-width: 720px) { .dispute > summary { grid-template-columns: 1fr; } .dispute-side { align-items: flex-start; text-align: left; } }
+.dispute > .table-wrap { border: 0; box-shadow: none; border-radius: 0; }

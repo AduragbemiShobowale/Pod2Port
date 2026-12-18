@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { rpc, useData, gradeOf, gradeTone, ago } from '../lib.js';
 import { useAuth } from '../auth.jsx';
 import { Btn, Card, Field, GradeChip, Icon, Loading, Page, useToast } from '../ui.jsx';
@@ -142,30 +142,8 @@ export default function Grade() {
           <small className="muted">{TOL}</small>
         </aside>
       </div>
-      {profile?.role === 'hub_manager' && <Agreement />}
+      {profile?.role === 'hub_manager' && <p className="muted small"><Link to="/referee" className="link">Referee page</Link>: disputed samples and how often each grader is overruled.</p>}
     </Page>
   );
 }
 
-function Agreement() {
-  const a = useData(() => rpc('grader_agreement'), []);
-  if (a.loading || a.error || !a.data?.length) return null;
-  return (
-    <section className="section">
-      <div className="section-head"><h2>How often the graders agree</h2><small className="muted">A pair that disagrees often needs retraining or a meter check.</small></div>
-      <div className="table-wrap">
-        <table className="table">
-          <thead><tr><th>Graders</th><th>Samples compared</th><th>Disagreed</th><th>Share</th><th>Last</th></tr></thead>
-          <tbody>
-            {a.data.map((r) => (
-              <tr key={r.grader_a + r.grader_b}>
-                <td>{r.grader_a} &amp; {r.grader_b}</td><td>{r.compared}</td><td>{r.disagreed}</td>
-                <td className={Number(r.disagree_pct) > 10 ? 'warn-text' : ''}>{r.disagree_pct}%</td><td>{ago(r.last_at)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
