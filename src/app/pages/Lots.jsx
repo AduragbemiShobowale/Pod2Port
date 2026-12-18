@@ -4,7 +4,7 @@ import { useAuth } from '../auth.jsx';
 import { q, supabase, useData, kg, naira, when, dueLabel } from '../lib.js';
 import { Chip, Empty, ErrorBox, GradeChip, Icon, Loading, Page, Search, Sheet, Stat } from '../ui.jsx';
 
-const FILTERS = [['all', 'All'], ['received', 'Waiting'], ['graded', 'Graded'], ['hold', 'On hold'], ['allocated', 'In container'], ['shipped', 'Shipped']];
+const FILTERS = [['all', 'All'], ['received', 'Waiting'], ['graded', 'Graded'], ['hold', 'On hold'], ['referee', 'Referee check'], ['allocated', 'In container'], ['shipped', 'Shipped']];
 
 export default function Lots() {
   const { profile } = useAuth();
@@ -36,7 +36,7 @@ export default function Lots() {
       {isClient && !lots.loading && (
         <>
           <div className="stats">
-            <Stat icon="clock" label="Waiting to be graded" value={fmt(t((l) => ['received', 'hold'].includes(l.status)))} tone="warn" />
+            <Stat icon="clock" label="Waiting to be graded" value={fmt(t((l) => ['received', 'hold', 'referee'].includes(l.status)))} tone="warn" />
             <Stat icon="check" label="Graded, ready to pack" value={fmt(t((l) => l.status === 'graded'))} tone="ok" />
             <Stat icon="box" label="In your containers" value={fmt(t((l) => l.status === 'allocated'))} />
             <Stat icon="truck" label="Shipped" value={fmt(t((l) => l.status === 'shipped'))} tone="gold" />
@@ -137,5 +137,5 @@ function LotDetail({ lot }) {
 
 /** a lot still in the hub after its 14 included storage days */
 function overdue(l) {
-  return ['received', 'hold', 'graded', 'allocated'].includes(l.status) && l.due_out_at && new Date(l.due_out_at) < new Date();
+  return ['received', 'hold', 'referee', 'graded', 'allocated'].includes(l.status) && l.due_out_at && new Date(l.due_out_at) < new Date();
 }

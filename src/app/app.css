@@ -537,3 +537,7 @@ a.row:hover, button.row:hover { background: var(--paper); }
   .small-seg button { padding: 8px 10px; }
 }
 .demo-btn > svg, .demo-btn > .spin { flex: none; }
+.sample.referee { border-color: var(--warn); background: var(--warn-bg); }
+.stage-note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--info-bg, #eef4fb); font-size: 14px; }
+.stage-note.referee { background: var(--warn-bg); color: var(--warn); }
+.diff-list { text-align: left; margin: 8px auto 16px; max-width: 360px; }

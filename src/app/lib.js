@@ -74,7 +74,7 @@ export function gradeTone(g) {
   return 'bad';
 }
 export const STATUS_WORDS = {
-  received: 'Waiting for grading', graded: 'Graded', hold: 'On hold', rejected: 'Rejected', allocated: 'In a container', shipped: 'Shipped',
+  received: 'Waiting for grading', graded: 'Graded', hold: 'On hold', referee: 'Referee check', rejected: 'Rejected', allocated: 'In a container', shipped: 'Shipped',
   building: 'Being filled', sealed: 'Sealed', dispatched: 'On its way', delivered: 'Delivered',
   requested: 'Waiting for hub', accepted: 'Accepted', declined: 'Declined', cancelled: 'Cancelled',
   due: 'To pay', paid: 'Paid, awaiting farmer', confirmed: 'Farmer confirmed', disputed: 'Farmer says not received',

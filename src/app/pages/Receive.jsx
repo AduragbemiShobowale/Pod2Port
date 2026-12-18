@@ -120,7 +120,7 @@ export default function Receive() {
             <div><small>Lot code</small><b>{result.code}</b></div>
             <div className="hl"><small>Sample code</small><b>{result.sample_code}</b></div>
           </div>
-          <p>Write <b>{result.sample_code}</b> on the sample bag and pass it to the grader. Do not write the farmer's name on it.</p>
+          <p>Split the sample into two bags, marked <b>{result.sample_code} A</b> and <b>{result.sample_code} B</b>, and pass them to two different graders. Do not write the farmer's name on either bag.</p>
           <div className="btn-row center">
             <Btn onClick={reset} icon="plus">Receive another</Btn>
             <Link to="/" className="btn ghost">Done</Link>

@@ -109,7 +109,7 @@ export function Action({ to, icon, title, text, badge, tone = '' }) {
 
 export function Chip({ status, children, tone }) {
   const t = tone || {
-    received: 'warn', graded: 'ok', hold: 'hold', rejected: 'bad', allocated: 'info', shipped: 'done',
+    received: 'warn', graded: 'ok', hold: 'hold', referee: 'warn', rejected: 'bad', allocated: 'info', shipped: 'done',
     building: 'warn', sealed: 'info', dispatched: 'info', delivered: 'ok', requested: 'warn', accepted: 'info', declined: 'bad', cancelled: 'muted', due: 'warn', paid: 'info', confirmed: 'ok', disputed: 'bad',
     pending: 'warn', active: 'ok', suspended: 'bad', approved: 'ok', clear: 'ok', flagged: 'bad',
   }[status] || 'muted';

@@ -12,7 +12,7 @@ const TIPS = {
   client: [['cart', 'Order cocoa by grade and number of containers'], ['money', 'Pay farmers within 48 hours of grading'], ['truck', 'Track containers and share your delivery code']],
   driver: [['truck', 'Your trip shows on the home page'], ['key', 'Get the 6-digit code from the receiver at the gate'], ['clock', 'Every trip you make is kept in your history']],
   hub_manager: [['truck', 'Receive and weigh deliveries'], ['box', 'Build, seal and dispatch containers'], ['steer', 'Give drivers their trips']],
-  grader: [['flask', 'Grade samples blind, by sample code only'], ['check', 'The system works out the grade for you'], ['alert', 'Wet beans go on hold to re-dry']],
+  grader: [['flask', 'Grade samples blind, by sample code only'], ['users', 'A second grader checks every sample; you never see their results'], ['alert', 'If the two checks differ, a referee grades a fresh sample']],
   field_officer: [['users', 'Register farmers with their consent'], ['map', 'Map every plot before cocoa is received'], ['key', 'Give farmers their phone PIN']],
   director: [['shield', 'Approve and suspend buyers'], ['activity', 'See every action, who did it and when'], ['cart', 'Watch orders and containers move']],
 };

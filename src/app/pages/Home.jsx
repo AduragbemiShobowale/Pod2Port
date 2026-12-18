@@ -69,6 +69,13 @@ function StaffHome({ role }) {
           {role === 'director' && <Stat icon="bank" label="Hub fees earned (est.)" value={o.loading ? '…' : naira(v.fees_ngn)} tone="gold" />}
         </div>
       )}
+      {role !== 'grader' && v.referee_waiting > 0 && (
+        <div className="alert warn">
+          <Icon name="flask" />
+          <div><b>{v.referee_waiting} sample{v.referee_waiting > 1 ? 's need' : ' needs'} a referee.</b>
+            <span>The two graders' results did not match. Someone who did neither check must grade a fresh sample.</span></div>
+        </div>
+      )}
       {role !== 'grader' && v.seal_alerts > 0 && (
         <div className="alert bad">
           <Icon name="alert" />
@@ -105,16 +112,19 @@ function StaffHome({ role }) {
   );
 }
 
+export const STAGE_WORDS = { first: 'First check', second: 'Second check', referee: 'Referee check' };
+
 function WaitingSamples() {
-  const w = useData(() => q(supabase.from('lots').select('id, sample_code, bags, status, received_at').in('status', ['received', 'hold']).order('received_at')), []);
+  const w = useData(() => rpc('grading_queue'), []);
   return (
     <section className="section">
-      <div className="section-head"><h2>Samples waiting</h2><small className="muted">Sample codes only. Grading is blind.</small></div>
+      <div className="section-head"><h2>Samples waiting</h2><small className="muted">Sample codes only. You never see another grader's results.</small></div>
       {w.loading ? <Loading /> : w.error ? <ErrorBox error={w.error} /> : w.data.length === 0 ? <p className="muted">Nothing waiting. Nice work.</p> : (
         <div className="sample-grid">
           {w.data.map((l) => (
-            <Link key={l.id} to={`/grade?s=${l.sample_code}`} className="sample">
-              <b>{l.sample_code}</b><small>{l.status === 'hold' ? 'Back from re-drying' : `Received ${ago(l.received_at)}`}</small>
+            <Link key={l.sample_code} to={`/grade?s=${l.sample_code}`} className={'sample' + (l.stage === 'referee' ? ' referee' : '')}>
+              <b>{l.sample_code}</b><small>{STAGE_WORDS[l.stage]}{l.status === 'hold' ? ' · back from re-drying' : ''}</small>
+              <small className="muted">Received {ago(l.received_at)}</small>
             </Link>
           ))}
         </div>
@@ -269,6 +279,7 @@ function FarmerHome() {
             <div><small>{pay?.status === 'confirmed' ? 'You were paid' : 'You are owed'}</small><b className="gold">{pay ? naira(pay.amount) : '—'}</b></div>
           </div>
           {latest.lots.status === 'received' && <p className="fh-note">Your cocoa is waiting to be graded. You will see the grade here.</p>}
+          {latest.lots.status === 'referee' && <p className="fh-note">Two graders checked your cocoa and got different results, so a third grader is checking it again. You do not need to do anything.</p>}
           {latest.lots.status === 'hold' && <p className="fh-note warn-text">Your cocoa needs more drying ({latest.lots.grades?.[0]?.reason || 'moisture too high'}). Bring it back when it rattles.</p>}
           {pay && <p className="fh-note small muted">How it was worked out: {payMath(pay)} ({latest.lots.grade} price) = {naira(pay.amount)}</p>}
           {pay && pay.status === 'due' && <p className="fh-note"><Icon name="clock" size={16} /> {pay.clients?.name} must pay you by {when(pay.due_at)} ({dueLabel(pay.due_at).text}).</p>}
