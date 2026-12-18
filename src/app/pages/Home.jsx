@@ -31,6 +31,7 @@ function StaffHome({ role }) {
       ['/approvals', 'shield', 'Exporters', 'Approve, suspend or restore companies', v.pending_clients],
       ['/orders', 'cart', 'Orders', 'What exporters have asked for', v.orders_waiting],
       ['/lots', 'sack', 'See all lots', 'Every delivery and its grade'],
+      ['/referee', 'scale', 'Referee', 'Disputed samples and how graders compare', v.referee_waiting],
       ['/containers', 'box', 'Containers', 'What is being filled and what has shipped'],
       ['/activity', 'activity', 'What happened today', 'Every action, who did it and when'],
       ['/farmers', 'users', 'Farmers', 'Everyone registered, their plots and status', v.pending_farmers],
@@ -42,6 +43,7 @@ function StaffHome({ role }) {
     hub_manager: [
       ['/receive', 'truck', 'Receive cocoa', 'Weigh a delivery and give it a lot code'],
       ['/grade', 'flask', 'Grade a sample', 'Enter the cut-test results', v.awaiting_grade],
+      ['/referee', 'scale', 'Referee', 'Settle samples the graders disagree on', v.referee_waiting],
       ['/orders', 'cart', 'Exporter orders', 'Accept or decline what exporters asked for', v.orders_waiting],
       ['/containers', 'box', 'Build a container', 'Fill, certify, seal and dispatch'],
       ['/drivers', 'steer', 'Drivers', 'Add drivers, give PINs, see trips'],
@@ -73,7 +75,7 @@ function StaffHome({ role }) {
         <div className="alert warn">
           <Icon name="flask" />
           <div><b>{v.referee_waiting} sample{v.referee_waiting > 1 ? 's need' : ' needs'} a referee.</b>
-            <span>The two graders' results did not match. Someone who did neither check must grade a fresh sample.</span></div>
+            <span>The two graders' results did not match. Someone who did neither check must grade a fresh sample. <Link to="/referee" className="link">Open the Referee page</Link></span></div>
         </div>
       )}
       {role !== 'grader' && v.seal_alerts > 0 && (

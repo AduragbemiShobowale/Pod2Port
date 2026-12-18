@@ -39,6 +39,7 @@ const P = {
   doc: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
   steer: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM3.5 10.5l6.5 1M20.5 10.5l-6.5 1M12 14v7',
   ban: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8',
+  scale: 'M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM12 3l-2 2h4z',
 };
 export function Icon({ name, size = 20, stroke = 1.8, className = '' }) {
   return (
