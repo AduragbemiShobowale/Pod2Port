@@ -557,3 +557,11 @@ a.row:hover, button.row:hover { background: var(--paper); }
 .pair-card { margin-top: 14px; } .pair-card h3 { margin: 0 0 8px; font: 700 15px var(--head); color: var(--deep); }
 @media (max-width: 720px) { .dispute > summary { grid-template-columns: 1fr; } .dispute-side { align-items: flex-start; text-align: left; } }
 .dispute > .table-wrap { border: 0; box-shadow: none; border-radius: 0; }
+
+/* container size setting */
+.size-card { display: grid; gap: 6px; margin-bottom: 16px; }
+.size-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.size-top b { margin: 0 4px 0 8px; }
+.size-card .inline-form { margin-top: 6px; flex-wrap: wrap; }
+.size-card .inline-form input[type=number] { flex: 0 0 120px; width: 120px; }
+.order-facts span small.muted { display: block; }

@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { BUYER_WORDS, prettyPhone, POSITIONS } from '../lib.js';
 import { useAuth } from '../auth.jsx';
-import { q, rpc, supabase, useData, kg, when } from '../lib.js';
+import { q, rpc, supabase, useData, kg, when, BAG_KG, tonnes } from '../lib.js';
 import { Btn, Card, Chip, Empty, ErrorBox, Field, GradeChip, Icon, Loading, Page, Progress, Sheet, useToast } from '../ui.jsx';
 
-const FULL = 200;
 
 export default function Containers() {
   const { profile } = useAuth();
@@ -13,16 +12,18 @@ export default function Containers() {
   const toast = useToast();
   const [openId, setOpenId] = useState(null);
   const [creating, setCreating] = useState(false);
-  const list = useData(() => q(supabase.from('containers').select('id, code, grade, status, fpis, naqs, fpis_cert, fpis_inspector, fpis_date, naqs_cert, naqs_inspector, naqs_date, seal_no, sealed_at, dispatched_at, delivered_at, destination, waybill, code_attempts, received_name, received_position, created_at, clients(id, name, kind), orders(code, needed_by, containers), container_lots(lots(bags, net_kg))').order('created_at', { ascending: false })), []);
+  const list = useData(() => q(supabase.from('containers').select('id, code, grade, status, fpis, naqs, fpis_cert, fpis_inspector, fpis_date, naqs_cert, naqs_inspector, naqs_date, seal_no, sealed_at, dispatched_at, delivered_at, destination, waybill, code_attempts, received_name, received_position, created_at, capacity_bags, clients(id, name, kind), orders(code, needed_by, containers), container_lots(lots(bags, net_kg))').order('created_at', { ascending: false })), []);
   const open = list.data?.find((c) => c.id === openId);
 
   return (
-    <Page title="Containers" sub="A container is sealed at exactly 200 bags with every farmer paid, and export containers also need FPIS and NAQS certificates. Then a driver takes it to the buyer."
+    <Page title="Containers" sub="A container is sealed only when it holds exactly its set number of bags and every farmer is paid, and export containers also need FPIS and NAQS certificates. Then a driver takes it to the buyer."
       actions={canEdit && <Btn icon="plus" onClick={() => setCreating(true)}>Open a container</Btn>}>
+      {['director', 'hub_manager'].includes(role) && <ContainerSize canChange={role === 'director'} toast={toast} />}
       {list.loading ? <Loading /> : list.error ? <ErrorBox error={list.error} retry={list.reload} /> : list.data.length === 0 ? <Empty icon="box" title="No containers yet" /> : (
         <div className="cont-grid">
           {list.data.map((c) => {
             const bags = c.container_lots.reduce((s, x) => s + (x.lots?.bags || 0), 0);
+            const FULL = c.capacity_bags;
             return (
               <button key={c.id} className="cont-card" onClick={() => setOpenId(c.id)}>
                 <div className="cont-top"><b>{c.code}</b><Chip status={c.status} /></div>
@@ -50,6 +51,40 @@ export default function Containers() {
         <NewContainer onDone={(id) => { setCreating(false); list.reload().then(() => setOpenId(id)); }} toast={toast} />
       </Sheet>
     </Page>
+  );
+}
+
+function ContainerSize({ canChange, toast }) {
+  const s = useData(() => rpc('hub_settings'), []);
+  const [editing, setEditing] = useState(false);
+  const [f, setF] = useState({ bags: '', note: '' });
+  const [busy, setBusy] = useState(false);
+  if (s.loading || s.error) return null;
+  const n = s.data.container_bags;
+  async function save(e) {
+    e.preventDefault(); setBusy(true);
+    try {
+      await rpc('set_container_bags', { p_bags: Number(f.bags), p_note: f.note });
+      toast(`Bags per container is now ${f.bags}. New orders use it.`); setEditing(false); await s.reload();
+    } catch (x) { toast(x.message, 'bad'); }
+    setBusy(false);
+  }
+  return (
+    <Card className="soft size-card">
+      <div className="size-top">
+        <div><small className="muted">Bags per container</small><b>{n} bags</b><small className="muted"> · about {tonnes(n * BAG_KG / 1000)} at {BAG_KG} kg a bag</small></div>
+        {canChange && !editing && <Btn kind="ghost" className="small" onClick={() => { setF({ bags: String(n), note: '' }); setEditing(true); }}>Change</Btn>}
+      </div>
+      <small className="muted">Each order keeps the size it was placed with, and each container keeps the size it was opened with. A change only affects orders placed after it.{s.data.updated_by_name ? ` Last changed by ${s.data.updated_by_name}, ${when(s.data.updated_at)}.` : ''}</small>
+      {editing && (
+        <form className="inline-form" onSubmit={save}>
+          <input type="number" min="20" max="600" value={f.bags} onChange={(e) => setF({ ...f, bags: e.target.value })} aria-label="Bags per container" required />
+          <input placeholder="Why (optional), e.g. new shipping line" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} aria-label="Reason" />
+          <Btn busy={busy} disabled={!f.bags || Number(f.bags) === n}>Save</Btn>
+          <Btn kind="ghost" type="button" onClick={() => setEditing(false)}>Cancel</Btn>
+        </form>
+      )}
+    </Card>
   );
 }
 
@@ -102,6 +137,7 @@ function ContainerDetail({ c, canEdit, role, onChange, onRemoved, toast }) {
   if (d.error) return <ErrorBox error={d.error} />;
   const [inside, eligible] = d.data;
   const bags = inside.reduce((s, x) => s + (x.lots?.bags || 0), 0);
+  const FULL = c.capacity_bags;
   const left = FULL - bags;
   const exportBox = (c.clients?.kind || 'exporter') === 'exporter';
   const steps = [

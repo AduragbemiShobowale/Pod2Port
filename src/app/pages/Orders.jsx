@@ -4,7 +4,6 @@ import { useAuth } from '../auth.jsx';
 import { q, rpc, supabase, useData, when, BAG_KG, tonnes } from '../lib.js';
 import { Btn, Card, Chip, Empty, ErrorBox, Field, GradeChip, Icon, Loading, Page, Progress, Sheet, useToast } from '../ui.jsx';
 
-const BAGS = 200;
 const PLACES = ['Apapa Port, Lagos', 'Tin Can Island Port, Lagos', 'Lekki Deep Sea Port, Lagos', 'Our warehouse, Ikeja, Lagos', 'Our warehouse, Ibadan'];
 const day = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -16,7 +15,9 @@ export default function Orders() {
   const [declining, setDeclining] = useState(null);
   const [filter, setFilter] = useState(isClient ? 'all' : 'requested');
   const [busy, setBusy] = useState(null);
-  const list = useData(() => q(supabase.from('orders').select('id, code, grade, containers, destination, needed_by, note, status, reason, created_at, decided_at, clients(id, name), boxes:containers(id, code, status)').order('created_at', { ascending: false })), []);
+  const size = useData(() => rpc('hub_settings'), []);
+  const BAGS = size.data?.container_bags;
+  const list = useData(() => q(supabase.from('orders').select('id, code, grade, containers, container_bags, destination, needed_by, note, status, reason, created_at, decided_at, clients(id, name), boxes:containers(id, code, status)').order('created_at', { ascending: false })), []);
   // what is graded and not yet in a container, per exporter and grade (hub view only)
   const free = useData(() => isClient ? Promise.resolve([]) : q(supabase.from('lots').select('client_id, grade, bags').eq('status', 'graded')), []);
   const freeBags = (cid, g) => (free.data || []).filter((l) => l.client_id === cid && l.grade === g).reduce((s, l) => s + l.bags, 0);
@@ -31,7 +32,7 @@ export default function Orders() {
 
   return (
     <Page title={isClient ? 'My orders' : 'Orders'}
-      sub={isClient ? 'Ask the hub for cocoa by the container. Each container is 200 bags (about 12.5 tonnes).' : 'Exporters ask for cocoa here. Accepting an order opens its containers for you to fill.'}
+      sub={isClient ? `Ask the hub for cocoa by the container. Each container is ${BAGS ? `${BAGS} bags (about ${tonnes(BAGS * BAG_KG / 1000)})` : '…'}.` : 'Exporters ask for cocoa here. Accepting an order opens its containers for you to fill.'}
       actions={isClient && <Btn icon="plus" onClick={() => setPlacing(true)}>New order</Btn>}>
       <div className="toolbar">
         <div className="filters">
@@ -57,7 +58,7 @@ export default function Orders() {
                 </div>
                 <div className="order-facts">
                   <span><small>Asked for</small><b>{o.containers} × <GradeChip grade={o.grade} /></b></span>
-                  <span><small>Amount</small><b>{o.containers * BAGS} bags · {tonnes(o.containers * BAGS * BAG_KG / 1000)}</b></span>
+                  <span><small>Amount</small><b>{o.containers * o.container_bags} bags · {tonnes(o.containers * o.container_bags * BAG_KG / 1000)}</b>{BAGS && o.container_bags !== BAGS && <small className="muted">{o.container_bags} a container (set when ordered)</small>}</span>
                   <span><small>Deliver to</small><b>{o.destination}</b></span>
                   <span><small>Needed by</small><b>{day(o.needed_by)}</b></span>
                 </div>
@@ -71,8 +72,8 @@ export default function Orders() {
                 )}
                 {!isClient && o.status === 'requested' && (
                   <>
-                    <p className={'small ' + (fb >= o.containers * BAGS ? 'ok-text' : 'warn-text')}>
-                      <Icon name="sack" size={14} /> {o.clients?.name} has {fb} bags of graded {o.grade} at the hub that are not in a container yet ({Math.floor(fb / BAGS)} of {o.containers} containers’ worth).
+                    <p className={'small ' + (fb >= o.containers * o.container_bags ? 'ok-text' : 'warn-text')}>
+                      <Icon name="sack" size={14} /> {o.clients?.name} has {fb} bags of graded {o.grade} at the hub that are not in a container yet ({Math.floor(fb / o.container_bags)} of {o.containers} containers’ worth).
                     </p>
                     <div className="btn-row">
                       <Btn icon="check" busy={busy === 'ok' + o.id} onClick={() => act('ok' + o.id, () => rpc('decide_order', { p_order: o.id, p_accept: true }), `${o.code} accepted. ${o.containers} container(s) opened.`)}>Accept and open {o.containers} container{o.containers > 1 ? 's' : ''}</Btn>
@@ -90,7 +91,7 @@ export default function Orders() {
         </div>
       )}
       <Sheet open={placing} onClose={() => setPlacing(false)} title="New order">
-        <NewOrder onDone={() => { setPlacing(false); setFilter('all'); list.reload(); }} toast={toast} />
+        <NewOrder bags={BAGS} onDone={() => { setPlacing(false); setFilter('all'); list.reload(); }} toast={toast} />
       </Sheet>
       <Sheet open={!!declining} onClose={() => setDeclining(null)} title={declining ? `Decline ${declining.code}?` : ''} center>
         {declining && <Decline o={declining} onDone={() => { setDeclining(null); list.reload(); }} toast={toast} />}
@@ -99,7 +100,7 @@ export default function Orders() {
   );
 }
 
-function NewOrder({ onDone, toast }) {
+function NewOrder({ bags: BAGS = 0, onDone, toast }) {
   const min = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
   const [f, setF] = useState({ grade: 'Grade I', containers: 1, destination: '', needed_by: '', note: '' });
   const [prefilled, setPrefilled] = useState(false);
@@ -129,7 +130,7 @@ function NewOrder({ onDone, toast }) {
           {['Grade I', 'Grade II', 'Sub-grade'].map((g) => <button type="button" key={g} className={f.grade === g ? 'on' : ''} onClick={() => setF({ ...f, grade: g })}>{g}</button>)}
         </div>
       </Field>
-      <Field label="How many containers?" hint={`${n * BAGS} bags · about ${tonnes(n * BAGS * BAG_KG / 1000)}`}>
+      <Field label="How many containers?" hint={`${n * BAGS} bags (${BAGS} a container) · about ${tonnes(n * BAGS * BAG_KG / 1000)}`}>
         <input type="number" min="1" max="20" value={f.containers} onChange={set('containers')} required />
       </Field>
       <Field label="Deliver to" hint={prefilled ? 'Filled in from your last order. Change it if this one goes elsewhere.' : 'Pick one or type your own address.'}>

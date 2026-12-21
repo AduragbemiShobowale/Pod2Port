@@ -50,7 +50,7 @@ export function greeting() {
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
 
-/* grading — mirrors grade_of() in the database (NEPC Table 1.11) */
+/* grading — mirrors grade_of() in the database (NEPC grade specification) */
 export function gradeOf({ moisture, fm, mouldy, slaty, defective, beanCount, placenta }) {
   const n = (x) => Number(x || 0);
   if (placenta) return { grade: 'Rejected', reason: 'Placenta present' };

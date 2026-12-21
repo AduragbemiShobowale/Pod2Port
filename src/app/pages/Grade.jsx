@@ -73,8 +73,9 @@ export default function Grade() {
             <p className="muted">{done.decided_by === 'agreement' ? 'Both checks matched. The grade uses the average of the two.' : 'Decided by the referee check.'}</p>
             {done.reason && <p>{done.reason}</p>}
             {['Grade I', 'Grade II', 'Sub-grade'].includes(done.grade)
-              ? <p className="muted">The lot goes to the exporter's block, ready for packing. The farmers can now see their grade and what they are owed. The exporter has 48 hours to pay them.</p>
-              : done.grade?.startsWith('Hold') ? <p className="muted">The lot is on hold. When the cocoa comes back, it needs two fresh checks.</p>
+              ? <>{done.grade === 'Sub-grade' && <p className="warn-text small"><b>Not an export grade.</b> Farmers are paid the sub-grade price.</p>}
+                <p className="muted">The lot goes to the buyer's block, ready for packing. The farmers can now see their grade and what they are owed. The buyer has 48 hours to pay them.</p></>
+              : done.grade?.startsWith('Hold') ? <p className="muted"><b>Status: {done.grade === 'Hold: clean' ? 'clean' : 're-dry'}, then regrade.</b> When the cocoa comes back, it needs two fresh checks.</p>
                 : <p className="muted">This lot is rejected and will not be paid for or shipped.</p>}
           </>)}
           <Btn onClick={next} icon="flask">Grade the next sample</Btn>
@@ -133,12 +134,12 @@ export default function Grade() {
           ) : <div className="preview-grade dim">Fill in the results</div>}
           <ul className="rules">
             <li><span className="dot g1" />Grade I: mouldy, slaty, defective each ≤ 3%</li>
-            <li><span className="dot g2" />Grade II: slaty ≤ 8%</li>
-            <li><span className="dot sg" />Sub-grade: slaty above 8%</li>
-            <li><span className="dot hold" />Hold: moisture &gt; 7.5% or foreign matter &gt; 2%</li>
+            <li><span className="dot g2" />Grade II: mouldy ≤ 4%, slaty ≤ 8%, defective ≤ 6%</li>
+            <li><span className="dot sg" />Sub-grade: slaty above 8%. Not an export grade</li>
+            <li><span className="dot hold" />Hold: moisture &gt; 7.5% or foreign matter &gt; 2%. Status: re-dry or clean, then regrade</li>
             <li><span className="dot bad" />Rejected: mouldy &gt; 4%, defective &gt; 6%, or placenta</li>
           </ul>
-          <small className="muted">NEPC Table 1.11</small>
+          <small className="muted">NEPC grade specification</small>
           <small className="muted">{TOL}</small>
         </aside>
       </div>
