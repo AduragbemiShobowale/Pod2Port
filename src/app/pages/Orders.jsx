@@ -101,13 +101,16 @@ export default function Orders() {
 }
 
 function NewOrder({ bags: BAGS = 0, onDone, toast }) {
+  const { profile } = useAuth();
+  const exporter = (profile.clients?.kind || 'exporter') === 'exporter';
+  const GRADES = exporter ? ['Grade I', 'Grade II'] : ['Grade I', 'Grade II', 'Sub-grade'];
   const min = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
   const [f, setF] = useState({ grade: 'Grade I', containers: 1, destination: '', needed_by: '', note: '' });
   const [prefilled, setPrefilled] = useState(false);
   // start from the exporter's last order, so the delivery place is not retyped (and mistyped) each time
   useEffect(() => {
     supabase.from('orders').select('grade, containers, destination').order('created_at', { ascending: false }).limit(1).then(({ data }) => {
-      if (data?.[0]) { setF((x) => ({ ...x, grade: data[0].grade, containers: data[0].containers, destination: data[0].destination })); setPrefilled(true); }
+      if (data?.[0]) { setF((x) => ({ ...x, grade: GRADES.includes(data[0].grade) ? data[0].grade : 'Grade I', containers: data[0].containers, destination: data[0].destination })); setPrefilled(true); }
     });
   }, []);
   const [busy, setBusy] = useState(false);
@@ -127,8 +130,9 @@ function NewOrder({ bags: BAGS = 0, onDone, toast }) {
     <form className="stack" onSubmit={go}>
       <Field label="Grade">
         <div className="seg">
-          {['Grade I', 'Grade II', 'Sub-grade'].map((g) => <button type="button" key={g} className={f.grade === g ? 'on' : ''} onClick={() => setF({ ...f, grade: g })}>{g}</button>)}
+          {GRADES.map((g) => <button type="button" key={g} className={f.grade === g ? 'on' : ''} onClick={() => setF({ ...f, grade: g })}>{g}</button>)}
         </div>
+        {exporter && <small className="muted">Sub-grade is not an export grade, so exporters order Grade I or Grade II.</small>}
       </Field>
       <Field label="How many containers?" hint={`${n * BAGS} bags (${BAGS} a container) · about ${tonnes(n * BAGS * BAG_KG / 1000)}`}>
         <input type="number" min="1" max="20" value={f.containers} onChange={set('containers')} required />
