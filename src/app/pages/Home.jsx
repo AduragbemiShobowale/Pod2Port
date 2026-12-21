@@ -78,6 +78,9 @@ function StaffHome({ role }) {
             <span>The two graders' results did not match. Someone who did neither check must grade a fresh sample. <Link to="/referee" className="link">Open the Referee page</Link></span></div>
         </div>
       )}
+      {['director', 'hub_manager'].includes(role) && v.subgrade_unsold > 0 && (
+        <Link to="/subgrade" className="alert warn link-alert"><Icon name="sack" /><div><b>{v.subgrade_unsold} Sub-grade lot{v.subgrade_unsold > 1 ? 's' : ''} held for exporters, not offered to a buyer</b><span>They cannot ship in an export container. See Sub-grade sales.</span></div></Link>
+      )}
       {role !== 'grader' && v.seal_alerts > 0 && (
         <div className="alert bad">
           <Icon name="alert" />
@@ -186,6 +189,12 @@ function ClientHome() {
         <Stat icon="sack" label="Graded cocoa" value={o.loading ? '…' : tonnes(v.graded_t)} />
         <Stat icon="truck" label="On the road to you" value={o.loading ? '…' : v.in_transit} tone={v.in_transit ? 'gold' : ''} to="/containers" />
       </div>
+      {v.subgrade_offers_in > 0 && (
+        <Link to="/subgrade" className="alert warn link-alert"><Icon name="sack" /><div><b>{v.subgrade_offers_in} Sub-grade lot{v.subgrade_offers_in > 1 ? 's' : ''} offered to you</b><span>An exporter wants to sell you cocoa it cannot ship. Accept or decline.</span></div></Link>
+      )}
+      {kind === 'exporter' && v.subgrade_unsold > 0 && (
+        <Link to="/subgrade" className="alert warn link-alert"><Icon name="sack" /><div><b>{v.subgrade_unsold} Sub-grade lot{v.subgrade_unsold > 1 ? 's' : ''} cannot go in your containers</b><span>Sub-grade is not an export grade. Offer {v.subgrade_unsold > 1 ? 'them' : 'it'} to a processor or buying agent.</span></div></Link>
+      )}
       {v.in_transit > 0 && (
         <Link to="/containers" className="alert warn link-alert"><Icon name="truck" /><div><b>{v.in_transit} container{v.in_transit > 1 ? 's are' : ' is'} on the way to you</b><span>Open it to see the driver, the truck and your delivery code.</span></div></Link>
       )}

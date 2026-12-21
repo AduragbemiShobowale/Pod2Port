@@ -22,6 +22,7 @@ import Orders from './pages/Orders.jsx';
 import Drivers from './pages/Drivers.jsx';
 import Groups from './pages/Groups.jsx';
 import Referee from './pages/Referee.jsx';
+import Subgrade from './pages/Subgrade.jsx';
 import './app.css';
 import { hideSplash } from '../brand/loader.js';
 
@@ -31,19 +32,19 @@ const NAV = {
   hub_manager: [['/', 'Home', 'home'], ['/receive', 'Receive', 'truck'], ['/grade', 'Grade', 'flask'], ['/referee', 'Referee', 'scale'], ['/orders', 'Orders', 'cart'], ['/containers', 'Containers', 'box'], ['/drivers', 'Drivers', 'steer'], ['/farmers', 'Farmers', 'users'], ['/groups', 'Groups', 'map']],
   grader: [['/', 'Home', 'home'], ['/grade', 'Grade', 'flask']],
   field_officer: [['/', 'Home', 'home'], ['/farmers', 'Farmers', 'users']],
-  client: [['/', 'Home', 'home'], ['/orders', 'Orders', 'cart'], ['/payments', 'Pay farmers', 'money'], ['/lots', 'My cocoa', 'sack'], ['/containers', 'Containers', 'box'], ['/trace', 'Traceability', 'map']],
+  client: [['/', 'Home', 'home'], ['/orders', 'Orders', 'cart'], ['/payments', 'Pay farmers', 'money'], ['/lots', 'My cocoa', 'sack'], ['/subgrade', 'Sub-grade sales', 'arrow'], ['/containers', 'Containers', 'box'], ['/trace', 'Traceability', 'map']],
   farmer: [['/', 'Home', 'home'], ['/payments', 'My money', 'money'], ['/payout', 'Bank account', 'bank']],
   driver: [['/', 'My trips', 'truck']],
 };
 
 /* every screen a role may open: its menu, plus screens linked from its home page. Anything else sends you home. */
 const EXTRA = {
-  director: ['/farmers', '/trace', '/drivers', '/enquiries'],
-  hub_manager: ['/lots', '/approvals', '/enquiries'],
+  director: ['/farmers', '/trace', '/drivers', '/enquiries', '/subgrade'],
+  hub_manager: ['/lots', '/approvals', '/enquiries', '/subgrade'],
 };
 const PAGES = {
   '/receive': Receive, '/grade': Grade, '/lots': Lots, '/containers': Containers, '/farmers': Farmers,
-  '/approvals': Approvals, '/orders': Orders, '/drivers': Drivers, '/groups': Groups, '/activity': Activity, '/enquiries': Enquiries, '/payments': Payments, '/trace': Trace, '/payout': Payout, '/referee': Referee,
+  '/approvals': Approvals, '/orders': Orders, '/drivers': Drivers, '/groups': Groups, '/activity': Activity, '/enquiries': Enquiries, '/payments': Payments, '/trace': Trace, '/payout': Payout, '/referee': Referee, '/subgrade': Subgrade,
 };
 const allowedFor = (role) => [...(NAV[role] || []).map(([to]) => to), ...(EXTRA[role] || [])];
 

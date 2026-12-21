@@ -1,9 +1,12 @@
 import React from 'react';
 import { q, rpc, supabase, useData, kg } from '../lib.js';
+import { useAuth } from '../auth.jsx';
 import { Btn, Chip, ErrorBox, GradeChip, Loading, Page, Stat } from '../ui.jsx';
 
 export default function Trace() {
-  const d = useData(() => q(supabase.from('lots').select('id, code, grade, status, net_kg, lot_farmers(kg, farmers(id, full_name, plots(id, hectares, lat, lng, boundary, forest_check)))').order('code')), []);
+  const { profile } = useAuth();
+  // a buyer traces only lots it owns now (not Sub-grade lots it sold on)
+  const d = useData(() => { let s = supabase.from('lots').select('id, code, grade, status, net_kg, lot_farmers(kg, farmers(id, full_name, plots(id, hectares, lat, lng, boundary, forest_check)))'); if (profile.role === 'client') s = s.eq('client_id', profile.client_id); return q(s.order('code')); }, []);
   const ps = useData(() => rpc('pack_status'), []);
   const lots = d.data || [];
   const pack = new Map((ps.data || []).map((x) => [x.lot_id, x]));
