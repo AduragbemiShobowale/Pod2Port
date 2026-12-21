@@ -6,7 +6,9 @@ import { Btn, Empty, ErrorBox, Field, GradeChip, Icon, Loading, Page, Sheet, use
 /* Sub-grade is not an export grade. An exporter sells such lots on to a processor or buying agent;
    the hub records the deal, the buyer pays the exporter directly. */
 
-const STATUS = { offered: ['Waiting for answer', 'warn'], accepted: ['Sold', 'ok'], declined: ['Declined', 'bad'], withdrawn: ['Withdrawn', ''] };
+const STATUS = { offered: ['Waiting for answer', 'warn'], accepted: ['Sold', 'ok'], declined: ['Declined', 'bad'], withdrawn: ['Withdrawn', ''], expired: ['Expired', ''] };
+/* offers stay open 72 hours */
+const left = (t) => { const h = (new Date(t) - Date.now()) / 36e5; return h <= 0 ? 'expiring now' : h < 1 ? `${Math.max(1, Math.round(h * 60))} min left` : `${Math.floor(h)} h left`; };
 const xfers = () => rpc('lot_offers');
 
 export default function Subgrade() {
@@ -16,7 +18,7 @@ export default function Subgrade() {
     <Page title="Sub-grade sales"
       sub={kind === 'exporter'
         ? 'Sub-grade is not an export grade, so it cannot go in your containers. Offer these lots to a processor or licensed buying agent. They pay you directly; you still pay your farmers as usual.'
-        : kind ? 'Exporters offer you Sub-grade lots they cannot ship. Accept one and it becomes yours to pack into a Sub-grade container. You pay the exporter directly.'
+        : kind ? 'Exporters offer you Sub-grade lots they cannot ship. Accept one within 72 hours and it becomes yours to pack into a Sub-grade container. You pay the exporter directly.'
           : 'Sub-grade lots exporters cannot ship, and who they were sold on to. The hub records each sale but does not hold the money.'}>
       {kind === 'exporter' ? <Seller /> : kind ? <Buyer /> : <Hub />}
     </Page>
@@ -83,7 +85,7 @@ function OfferForm({ lot, toast, onDone }) {
   if (buyers.error) return <ErrorBox error={buyers.error} />;
   return (
     <form className="stack" onSubmit={go}>
-      <p className="muted small">{lot.bags} bags · {kg(lot.net_kg)} from {lot.farmer_groups?.name}. Agree the price with the buyer first; this records the offer so they can accept it here.</p>
+      <p className="muted small">{lot.bags} bags · {kg(lot.net_kg)} from {lot.farmer_groups?.name}. Agree the price with the buyer first; this records the offer so they can accept it here. They have 72 hours to answer, then it expires and you can offer the lot again.</p>
       <Field label="Buyer">
         <select value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} required>
           <option value="">Choose a processor or buying agent</option>
@@ -167,7 +169,7 @@ function Offers({ rows, side, act = () => null }) {
                 <td className="num">{kg(x.kg)}</td>
                 <td className="num">{naira(x.price_per_kg)}</td>
                 <td className="num"><b>{naira(x.amount)}</b></td>
-                <td><span className={'chip ' + tone}>{word}</span>{x.reason && <><br /><small className="muted">{x.reason}</small></>}</td>
+                <td><span className={'chip ' + tone}>{word}</span>{x.status === 'offered' && <><br /><small className="muted">{left(x.expires_at)}</small></>}{x.reason && <><br /><small className="muted">{x.reason}</small></>}</td>
                 <td className="muted">{when(x.answered_at || x.offered_at)}</td>
                 {side !== 'hub' && <td>{act(x)}</td>}
               </tr>
