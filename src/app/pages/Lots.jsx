@@ -12,7 +12,7 @@ export default function Lots() {
   const [term, setTerm] = useState('');
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState(null);
-  const lots = useData(() => q(supabase.from('lots').select('id, code, sample_code, bags, net_kg, status, grade, received_at, store_slot, due_out_at, farmer_groups(name), clients(name), container_lots(containers(code, status, orders(code)))').order('received_at', { ascending: false })), []);
+  const lots = useData(() => q(supabase.from('lots').select('id, code, client_id, sample_code, bags, net_kg, status, grade, received_at, store_slot, due_out_at, farmer_groups(name), clients(name), container_lots(containers(code, status, orders(code)))').order('received_at', { ascending: false })), []);
   const groups = useData(() => profile.role === 'client' ? q(supabase.from('farmer_groups').select('name, lga').order('name')) : Promise.resolve([]), []);
 
   useEffect(() => {
@@ -20,12 +20,13 @@ export default function Lots() {
     if (c && lots.data) { const l = lots.data.find((x) => x.code === c); if (l) setOpen(l); }
   }, [params, lots.data]);
 
-  const list = (lots.data || []).filter((l) =>
-    (filter === 'all' || l.status === filter) &&
-    (!term || [l.code, l.farmer_groups?.name, l.clients?.name, l.grade].join(' ').toLowerCase().includes(term.toLowerCase())));
   const isClient = profile.role === 'client';
+  const sold = (l) => isClient && l.client_id !== profile.client_id; // a Sub-grade lot this exporter sold on
+  const list = (lots.data || []).filter((l) =>
+    (filter === 'all' || (!sold(l) && l.status === filter)) &&
+    (!term || [l.code, l.farmer_groups?.name, l.clients?.name, l.grade].join(' ').toLowerCase().includes(term.toLowerCase())));
   const box = (l) => { const x = l.container_lots; return (Array.isArray(x) ? x[0] : x)?.containers; }; // one lot sits in at most one container
-  const t = (pred) => (lots.data || []).filter(pred).reduce((a, l) => a + Number(l.net_kg || 0), 0) / 1000;
+  const t = (pred) => (lots.data || []).filter((l) => !sold(l) && pred(l)).reduce((a, l) => a + Number(l.net_kg || 0), 0) / 1000;
   const fmt = (x) => x.toLocaleString('en-NG', { maximumFractionDigits: 1 }) + ' t';
 
   return (
@@ -65,9 +66,9 @@ export default function Lots() {
                   <td className="num">{l.bags}</td>
                   <td className="num">{kg(l.net_kg)}</td>
                   <td><GradeChip grade={l.grade} /></td>
-                  <td><Chip status={l.status} /></td>
+                  <td>{sold(l) ? <span className="chip">Sold on</span> : <Chip status={l.status} />}</td>
                   <td>{box(l) ? <><b>{box(l).code}</b>{box(l).orders?.code && <small className="muted"> · {box(l).orders.code}</small>}</> : <span className="muted">—</span>}</td>
-                  <td>{l.store_slot || '—'}{overdue(l) && <span className="chip warn" style={{ marginLeft: 6 }}>Past due-out</span>}</td>
+                  <td>{sold(l) ? <span className="muted">—</span> : l.store_slot || '—'}{!sold(l) && overdue(l) && <span className="chip warn" style={{ marginLeft: 6 }}>Past due-out</span>}</td>
                   <td className="muted">{when(l.received_at)}</td>
                 </tr>
               ))}
